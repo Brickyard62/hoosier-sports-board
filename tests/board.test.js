@@ -30,10 +30,10 @@ check('no external scripts', !/<script[^>]+src=/.test(html));
 check('utf-8 charset first in head', html.indexOf('<head><meta charset="utf-8">') !== -1 &&
   html.indexOf('charset="utf-8"') < html.indexOf('<style>'));
 check('no garbled mojibake sequences', !/â€|Â°|Ã©|�/.test(html));
-check('version 1.0.0 in page', html.includes("VERSION='1.0.0'"));
+check('version 1.0.1 in page', html.includes("VERSION='1.0.1'"));
 check('package com.hoosiersports.tv', gradle.includes("namespace 'com.hoosiersports.tv'") &&
   gradle.includes("applicationId 'com.hoosiersports.tv'") &&
-  gradle.includes('versionCode 1') && gradle.includes("versionName '1.0.0'"));
+  gradle.includes('versionCode 2') && gradle.includes("versionName '1.0.1'"));
 check('AGP 8.7.3 / compileSdk 35', gradle.includes("version '8.7.3'") && gradle.includes('compileSdk 35'));
 check('manifest label + leanback', manifest.includes('Hoosier Sports Board') &&
   manifest.includes('LEANBACK_LAUNCHER') && manifest.includes('INTERNET'));
@@ -62,8 +62,29 @@ check('verified YouTube channel ids hardcoded',
   ['UCyYn26HPC4HIedifGnNbjBw', 'UCUQDCnAwU-35cOo8WCzg6zA', 'UCKyz9ZrU_nqFauFWYhdPNIQ',
    'UCbiz0Eoh8JH4YbYsFqi4bEA', 'UCB_qr75-ydFVKSF9Dmo6izg']
     .every(id => html.includes(id)));
-check('youtube-nocookie embed', html.includes('youtube-nocookie.com/embed/'));
-check('no north-woods styling', !/cabin|nunito|pine|fog/i.test(html));
+check('youtube-nocookie embed', html.includes("YT_ORIGIN='https://www.youtube-nocookie.com'") && html.includes("'/embed/'"));
+check('page loaded with https base URL, not file:// (Error 153 fix)',
+  java.includes('loadDataWithBaseURL("https://www.youtube-nocookie.com/"') &&
+  !java.includes('loadUrl("file:///android_asset'));
+check('WebView hardened settings',
+  java.includes('MIXED_CONTENT_NEVER_ALLOW') &&
+  java.includes('setAllowFileAccess(false)') &&
+  java.includes('setDomStorageEnabled(true)'));
+check('hardware acceleration on', manifest.includes('android:hardwareAccelerated="true"'));
+check('openVideo bridge validates id + youtube intents only',
+  java.includes('public boolean openVideo(String videoId)') &&
+  java.includes('[A-Za-z0-9_-]{6,20}') &&
+  java.includes('vnd.youtube:') &&
+  java.includes('https://www.youtube.com/watch?v='));
+check('thumbnail fallback UI present',
+  html.includes('thumbwrap') && html.includes('Press OK to watch on YouTube') &&
+  html.includes('videoFallbackLatched'));
+check('indiana column compact + one-line Fuel',
+  html.includes('teamRow(t,now,true)') &&
+  html.includes('ECHL · Fishers Event Center') &&
+  !html.includes('Season Oct–Apr'));
+check('constructors nowrap entries', html.includes('<span class="nw">'));
+check('no north-woods styling', !/cabin|nunito|\bpine\b|\bfog\b/i.test(html));
 
 console.log('Layout lane rules');
 check('body 100vh flex column, overflow hidden',
@@ -245,6 +266,78 @@ check('cache miss null', S.cacheLoad(mem, 'nope') === null);
 mem.data['hsb.cache.v1.bad'] = '{broken';
 check('cache corrupt null', S.cacheLoad(mem, 'bad') === null);
 check('cache oversize rejected', S.cacheSave(mem, 'big', 'x'.repeat(500000), 1) === false);
+
+console.log('ESPN schedule score objects (NaN bug)');
+check('parseScore string', S.parseScore('110') === 110);
+check('parseScore schedule object', S.parseScore({ value: 123.0, displayValue: '123' }) === 123);
+check('parseScore displayValue only', S.parseScore({ displayValue: '98' }) === 98);
+check('parseScore null/empty/garbage', S.parseScore(null) === null &&
+  S.parseScore('') === null && S.parseScore('abc') === null &&
+  S.parseScore({}) === null);
+/* realistic team-schedule payload: completed game, object scores */
+const schedFinal = S.normalizeEvent({
+  id: '401', date: '2026-10-22T00:00:00Z',
+  competitions: [{
+    status: { period: 4, displayClock: '0.0',
+      type: { state: 'post', completed: true, shortDetail: 'Final' } },
+    venue: { fullName: 'Gainbridge Fieldhouse' }, broadcasts: [{ names: ['ESPN'] }],
+    competitors: [
+      { homeAway: 'home', score: { value: 123.0, displayValue: '123' },
+        team: { id: '11', abbreviation: 'IND', displayName: 'Indiana Pacers', shortDisplayName: 'Pacers' } },
+      { homeAway: 'away', score: { value: 120.0, displayValue: '120' },
+        team: { id: '3', abbreviation: 'NO', displayName: 'New Orleans Pelicans', shortDisplayName: 'Pelicans' } }
+    ]
+  }]
+}, 'nba');
+check('schedule final scores parsed', schedFinal.home.score === 123 && schedFinal.away.score === 120);
+check('schedule final line W, no NaN',
+  S.gameLine(schedFinal, S.teamByKey('pacers')) === 'Pacers W 123–120 vs Pelicans');
+const noScoreFinal = S.normalizeEvent({
+  id: '402', date: '2026-10-20T00:00:00Z',
+  competitions: [{
+    status: { period: 4, displayClock: '0.0',
+      type: { state: 'post', completed: true, shortDetail: 'Final' } },
+    competitors: [
+      { homeAway: 'home', team: { id: '11', abbreviation: 'IND', displayName: 'Indiana Pacers', shortDisplayName: 'Pacers' } },
+      { homeAway: 'away', score: { value: null }, team: { id: '3', abbreviation: 'NO', displayName: 'New Orleans Pelicans', shortDisplayName: 'Pelicans' } }
+    ]
+  }]
+}, 'nba');
+check('missing scores -> null, hasScores false',
+  noScoreFinal.home.score === null && S.hasScores(noScoreFinal) === false);
+check('missing-score final line has no NaN/T',
+  !/NaN| T /.test(S.gameLine(noScoreFinal, S.teamByKey('pacers'))) &&
+  S.gameLine(noScoreFinal, S.teamByKey('pacers')).includes('Final'));
+check('ticker never contains NaN',
+  !S.tickerItems([schedFinal, noScoreFinal], now, null, null).join(' ').includes('NaN'));
+
+console.log('YouTube embed + fallback logic');
+const embed = S.youtubeEmbedUrl('abc123XYZ_-', { muted: true, controls: false });
+check('embed host + id', embed.startsWith('https://www.youtube-nocookie.com/embed/abc123XYZ_-?'));
+check('embed origin + widget_referrer + enablejsapi',
+  embed.includes('origin=' + encodeURIComponent('https://www.youtube-nocookie.com')) &&
+  embed.includes('widget_referrer=') && embed.includes('enablejsapi=1'));
+check('embed muted autoplay no controls',
+  embed.includes('autoplay=1') && embed.includes('mute=1') && embed.includes('controls=0'));
+const embedSound = S.youtubeEmbedUrl('abc123XYZ_-', { muted: false });
+check('fullscreen embed unmuted with controls',
+  !embedSound.includes('mute=1') && !embedSound.includes('controls=0'));
+check('watch url', S.youtubeWatchUrl('abc123') === 'https://www.youtube.com/watch?v=abc123');
+check('validVideoId', S.validVideoId('xEoyvXn9D2Q') && !S.validVideoId('a/b') &&
+  !S.validVideoId('') && !S.validVideoId(null) && !S.validVideoId('x'.repeat(30)));
+check('fallback due only when not ready after timeout',
+  S.videoFallbackDue(1000, 1000 + 8999, false) === false &&
+  S.videoFallbackDue(1000, 1000 + 9000, false) === true &&
+  S.videoFallbackDue(1000, 1000 + 60000, true) === false);
+
+console.log('F1 short names');
+check('Antonelli shortened', S.shortDriverName('Andrea Kimi Antonelli') === 'Kimi Antonelli');
+check('two-word driver kept', S.shortDriverName('Oscar Piastri') === 'Oscar Piastri');
+check('Red Bull shortened', S.shortConstructorName('Red Bull Racing') === 'Red Bull');
+check('Haas/Alpine shortened', S.shortConstructorName('Haas F1 Team') === 'Haas' &&
+  S.shortConstructorName('Alpine F1 Team') === 'Alpine');
+check('McLaren/Mercedes kept', S.shortConstructorName('McLaren') === 'McLaren' &&
+  S.shortConstructorName('Mercedes') === 'Mercedes');
 
 console.log('\n' + passed + ' passed, ' + failed + ' failed');
 process.exit(failed ? 1 : 0);

@@ -17,7 +17,9 @@ angled panels, team colors).
   Preview any time: Diagnostics → Test touchdown banner.
 - **Highlights**: latest videos from the official Colts, Pacers, Purdue,
   Indiana, and FORMULA 1 YouTube channels (RSS), muted autoplay; OK on the
-  remote = fullscreen with sound, Back exits.
+  remote = fullscreen with sound, Back exits. If the embed cannot play,
+  the panel falls back to rotating thumbnails and OK opens the video in
+  the YouTube app instead of showing a broken player.
 - **Ticker**: tracked teams only.
 
 ## Data (all free, no keys)
@@ -38,5 +40,5 @@ GitHub Actions builds the APK on every push to `main`
 (artifact: **HOOSIER-SPORTS-APK**). Download it from the Actions run and
 install on the TCL TV. First install of a new app — no uninstall needed.
 
-Tests: `node tests/board.test.js` (77 checks). Visual QA renders at
-1920×1080 live in `qa/` (sample board, touchdown banner).
+Tests: `node tests/board.test.js` (105 checks). Visual QA renders at
+1920×1080 live in `qa/` (sample board, touchdown banner, thumbnail fallback).

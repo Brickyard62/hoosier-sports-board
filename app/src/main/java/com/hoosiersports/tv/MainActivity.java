@@ -1,5 +1,8 @@
 package com.hoosiersports.tv;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -8,6 +11,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -39,7 +43,7 @@ public class MainActivity extends Activity {
  if(!"https".equals(u.getProtocol())||!ok)throw new Exception("Blocked: domain not approved");
  javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)u.openConnection();
  c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(10000);
- c.setRequestProperty("User-Agent","HoosierSportsBoard/1.0");
+ c.setRequestProperty("User-Agent","HoosierSportsBoard/1.0.1");
  try{int status=c.getResponseCode();if(status<200||status>=300)throw new Exception("Feed returned HTTP "+status);
  try(java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
  byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){out.write(b,0,n);
@@ -52,6 +56,32 @@ public class MainActivity extends Activity {
  String js="window.__hsbCallback&&window.__hsbCallback("+org.json.JSONObject.quote(callbackId)+","+ok+","+org.json.JSONObject.quote(payload==null?"":payload)+")";
  main.post(()->{if(webView!=null)webView.evaluateJavascript(js,null);});}
 
+ // Open a highlight in the YouTube app (fallback when the embed cannot
+ // play). Only a bare video id is accepted, so the page can never make
+ // the shell open arbitrary URLs or intents.
+ private boolean openVideo(String videoId){
+ if(videoId==null||!videoId.matches("[A-Za-z0-9_-]{6,20}"))return false;
+ try{
+  Intent app=new Intent(Intent.ACTION_VIEW,Uri.parse("vnd.youtube:"+videoId));
+  app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+  startActivity(app);return true;
+ }catch(ActivityNotFoundException e){
+  try{
+   Intent web=new Intent(Intent.ACTION_VIEW,
+    Uri.parse("https://www.youtube.com/watch?v="+videoId));
+   web.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+   startActivity(web);return true;
+  }catch(ActivityNotFoundException e2){return false;}}}
+
+ // Read the bundled page so it can be loaded with an https base URL.
+ private String readAsset(String name){
+ try(java.io.InputStream in=getAssets().open(name);
+     java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){
+  byte[] b=new byte[16384];int n;
+  while((n=in.read(b))!=-1)out.write(b,0,n);
+  return out.toString("UTF-8");
+ }catch(Exception e){return "<html><body>Hoosier Sports Board failed to load.</body></html>";}}
+
  @Override public void onCreate(Bundle b){super.onCreate(b);
  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
  getWindow().getDecorView().setSystemUiVisibility(5894);
@@ -61,12 +91,26 @@ public class MainActivity extends Activity {
  w.getSettings().setDefaultTextEncodingName("UTF-8");
  // Highlights panel autoplays muted; OK on the remote goes fullscreen.
  w.getSettings().setMediaPlaybackRequiresUserGesture(false);
- w.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 12; Google TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 HoosierSportsBoard/1.0");
+ w.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+ w.getSettings().setAllowFileAccess(false);
+ w.getSettings().setAllowContentAccess(false);
+ w.getSettings().setSupportMultipleWindows(false);
+ w.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
+ w.getSettings().setUserAgentString("Mozilla/5.0 (Linux; Android 12; Google TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36 HoosierSportsBoard/1.0.1");
  w.setFocusable(true);w.setFocusableInTouchMode(true);
- // The board is a single local page; never navigate away from it. The
- // YouTube embed lives in an iframe and is not affected by this.
+ // The board is a single local page; never navigate the main frame away
+ // from it. The YouTube embed lives in an iframe and is not affected by
+ // this. A main-frame YouTube watch link hands off to the YouTube app.
  w.setWebViewClient(new WebViewClient(){
-  @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return true;}});
+  @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
+   Uri u=r.getUrl();String host=u.getHost();
+   if("www.youtube.com".equals(host)||"youtube.com".equals(host)||"youtu.be".equals(host)){
+    String id=u.getQueryParameter("v");
+    if(id==null&&u.getPathSegments()!=null&&!u.getPathSegments().isEmpty())
+     id=u.getPathSegments().get(0);
+    openVideo(id);
+   }
+   return true;}});
  // HTML5 fullscreen for the highlights video (iframe requestFullscreen).
  w.setWebChromeClient(new WebChromeClient(){
   @Override public void onShowCustomView(View view,CustomViewCallback callback){
@@ -87,8 +131,23 @@ public class MainActivity extends Activity {
   @android.webkit.JavascriptInterface public void dataAsync(String url,String callbackId){
    network.execute(()->{try{deliver(callbackId,true,fetchData(url));}
    catch(Exception e){deliver(callbackId,false,e.getMessage()==null?"Feed unavailable":e.getMessage());}});}
+  // Highlights fallback: open this video in the YouTube app.
+  @android.webkit.JavascriptInterface public boolean openVideo(String videoId){
+   final boolean[] result=new boolean[1];
+   final java.util.concurrent.CountDownLatch latch=new java.util.concurrent.CountDownLatch(1);
+   main.post(()->{result[0]=MainActivity.this.openVideo(videoId);latch.countDown();});
+   try{latch.await(3,java.util.concurrent.TimeUnit.SECONDS);}catch(InterruptedException e){}
+   return result[0];}
  },"SportsData");
- setContentView(w);w.loadUrl("file:///android_asset/index.html");w.requestFocus();
+ setContentView(w);
+ // Load with an https base URL, NOT file:///android_asset: the YouTube
+ // IFrame player rejects embeds from a file:// origin with Error 153
+ // ("Video player configuration error"). With a youtube-nocookie base
+ // the page has a valid origin/referer; the SportsData bridge and
+ // DOM-storage localStorage cache work the same.
+ w.loadDataWithBaseURL("https://www.youtube-nocookie.com/",readAsset("index.html"),
+  "text/html","UTF-8",null);
+ w.requestFocus();
  }
 
  @Override public boolean onKeyDown(int keyCode,KeyEvent event){

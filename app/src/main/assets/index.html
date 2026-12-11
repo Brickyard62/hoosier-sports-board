@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hoosier Sports Board</title><style>
-/* Hoosier Sports Board v1.0.0 — manly broadcast look: carbon black/steel,
+/* Hoosier Sports Board v1.0.1 — manly broadcast look: carbon black/steel,
    red broadcast stripe, condensed heavy uppercase type, angled panels,
    skewed badges, team-color accents. Fixed-height lanes so nothing can
    spill off a 1920x1080 frame. */
@@ -65,17 +65,26 @@ header{flex:none;height:6vh;display:flex;justify-content:space-between;align-ite
 #videotitle{flex:none;padding:.7vh .8vw;font-size:1.02vw;font-weight:700;line-height:1.25;height:7.8vh;
  overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #videotitle .src{color:#d7263d;font-weight:900;letter-spacing:.14vw;text-transform:uppercase;font-size:.85vw}
+#videoframe .thumbwrap{position:absolute;inset:0;background:linear-gradient(135deg,#232a35,#0b0d10)}
+#videoframe .thumbplay{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);
+ width:4.6vw;height:4.6vw;border-radius:50%;background:rgba(215,38,61,.92);
+ display:flex;align-items:center;justify-content:center;font-size:2vw;color:#fff;
+ box-shadow:0 0 2.2vh rgba(0,0,0,.6)}
+#videoframe .thumbhint{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.72);
+ color:#fff;font-size:.92vw;font-weight:900;letter-spacing:.16vw;text-align:center;
+ padding:.65vh .5vw;text-transform:uppercase}
+.col .detail .nw{white-space:nowrap}
 /* ---- columns lane ---- */
 #columns{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw}
 .col{background:#14181f;border:1px solid #2b323d;padding:1.3vh 1vw;overflow:hidden;min-height:0}
 .col.bball{border-top:.55vh solid #fdbb30}.col.fball{border-top:.55vh solid #2f6fb2}
 .col.f1{border-top:.55vh solid #d7263d}.col.indy{border-top:.55vh solid #3fa34d}
 .col h2{font-size:1.45vw;font-weight:900;letter-spacing:.22vw;text-transform:uppercase;margin-bottom:1vh}
-.col .row{margin-bottom:1.15vh}
+.col .row{margin-bottom:.9vh}
 .col .team{font-size:1.22vw;font-weight:900;letter-spacing:.06vw;text-transform:uppercase;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col .team .rk{color:#fdbb30}
-.col .detail{font-size:1.05vw;color:#9fb0c3;font-weight:700;letter-spacing:.05vw;line-height:1.35;
+.col .detail{font-size:1.02vw;color:#9fb0c3;font-weight:700;letter-spacing:.05vw;line-height:1.3;
  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .col .detail b{color:#f5f5f5}
 .col .live{color:#ff4757;font-weight:900}
@@ -187,7 +196,7 @@ body.alerting #columns,body.alerting #tickerlane{opacity:.45}
    YouTube RSS for five verified official channels.
    ESPN has no ECHL/MiLB/IndyCar feed (HTTP 400) — Indy Fuel gets a season
    note, never invented scores. */
-var VERSION='1.0.0';
+var VERSION='1.0.1';
 var TZ='America/Indiana/Indianapolis';
 var ESPN='https://site.api.espn.com/apis/site/v2/sports/';
 var LEAGUES={
@@ -257,6 +266,18 @@ function nextIndy500(now){
  return race;
 }
 /* ---------- ESPN game normalization ---------- */
+/* ESPN scoreboard scores are strings ("110"); team-schedule scores are
+   objects ({value:110,displayValue:"110"}). Number(object) is NaN, which
+   is how "Last: T NaN-NaN" happened. Parse both shapes; null if absent. */
+function parseScore(raw){
+ if(raw==null||raw==='')return null;
+ if(typeof raw==='object')raw=(raw.value!=null?raw.value:raw.displayValue);
+ if(raw==null||raw==='')return null;
+ var n=Number(raw);
+ return isFinite(n)?n:null;
+}
+function hasScores(g){return !!g&&g.home.score!=null&&g.away.score!=null&&
+ !isNaN(g.home.score)&&!isNaN(g.away.score);}
 function normalizeEvent(ev,leagueKey){
  if(!ev||!ev.competitions||!ev.competitions[0])return null;
  var c=ev.competitions[0],st=(c.status&&c.status.type)||{};
@@ -264,7 +285,7 @@ function normalizeEvent(ev,leagueKey){
   var t=x.team||{};
   return {id:String(t.id||''),abbr:t.abbreviation||'',name:t.displayName||t.name||'',
    short:t.shortDisplayName||t.location||t.name||'',color:t.color?'#'+t.color:'',
-   score:(x.score==null||x.score==='')?null:Number(x.score),
+   score:parseScore(x.score),
    homeAway:x.homeAway||'',rank:(x.curatedRank&&x.curatedRank.current&&x.curatedRank.current<=25)?x.curatedRank.current:null,
    record:(x.records&&x.records[0]&&x.records[0].summary)||''};
  });
@@ -336,8 +357,12 @@ function gameLine(g,team){
  var opp=(g.home.id===team.id)?g.away:g.home;
  var vs=(g.home.id===team.id)?'vs':'at';
  var rank=me.rank?('#'+me.rank+' '):'';
- if(g.state==='in')return rank+team.name+' '+me.score+'–'+opp.score+' '+vs+' '+opp.short+' · '+periodLabel(g).replace(' HALF','').replace(' QTR','')+' '+g.clock;
+ if(g.state==='in'){
+  if(!hasScores(g))return rank+team.name+' '+vs+' '+opp.short+' · LIVE';
+  return rank+team.name+' '+me.score+'–'+opp.score+' '+vs+' '+opp.short+' · '+periodLabel(g).replace(' HALF','').replace(' QTR','')+' '+g.clock;
+ }
  if(g.state==='post'){
+  if(!hasScores(g))return rank+team.name+' '+vs+' '+opp.short+' · Final';
   var res=(me.score>opp.score)?'W':(me.score<opp.score?'L':'T');
   return rank+team.name+' '+res+' '+me.score+'–'+opp.score+' '+vs+' '+opp.short;
  }
@@ -508,6 +533,44 @@ function mergeVideos(lists,limit){
   if(!seen[v.videoId]){seen[v.videoId]=1;all.push(v);}});});
  return all.sort(function(a,b){return b.published-a.published;}).slice(0,limit||12);
 }
+/* ---------- YouTube embed helpers ---------- */
+/* The page is served with an https://www.youtube-nocookie.com base URL
+   (see MainActivity.loadDataWithBaseURL) so the embed has a valid origin;
+   loading from file:// gave Error 153 "player configuration error". */
+var YT_ORIGIN='https://www.youtube-nocookie.com';
+function validVideoId(id){return /^[A-Za-z0-9_-]{6,20}$/.test(String(id||''));}
+function youtubeEmbedUrl(videoId,opts){
+ opts=opts||{};
+ var p=['autoplay=1','playsinline=1','rel=0','cc_load_policy=1','enablejsapi=1',
+  'origin='+encodeURIComponent(YT_ORIGIN),
+  'widget_referrer='+encodeURIComponent(YT_ORIGIN+'/')];
+ if(opts.muted)p.push('mute=1');
+ if(opts.controls===false)p.push('controls=0');
+ return YT_ORIGIN+'/embed/'+encodeURIComponent(videoId)+'?'+p.join('&');
+}
+function youtubeWatchUrl(videoId){
+ return 'https://www.youtube.com/watch?v='+encodeURIComponent(videoId);
+}
+/* Fall back to thumbnails if the player never reports ready. */
+function videoFallbackDue(startedAt,now,ready,timeoutMs){
+ return !ready&&(now-startedAt)>=(timeoutMs||9000);
+}
+/* ---------- F1 name shortening (fit the column, no awkward wraps) ---------- */
+function shortDriverName(name){
+ var n=String(name||'').trim();
+ if(n==='Andrea Kimi Antonelli')return 'Kimi Antonelli';
+ var parts=n.split(/\s+/);
+ if(parts.length>2)return parts.slice(parts.length-2).join(' ');
+ return n;
+}
+function shortConstructorName(name){
+ var n=String(name||'').trim();
+ var map={'Red Bull Racing':'Red Bull','RB F1 Team':'RB','Haas F1 Team':'Haas',
+  'Alpine F1 Team':'Alpine','Aston Martin F1 Team':'Aston Martin',
+  'Kick Sauber':'Sauber','Stake F1 Team Kick Sauber':'Sauber'};
+ if(map[n])return map[n];
+ return n.replace(/\s+(Racing|F1 Team)$/,'');
+}
 /* ---------- ticker ---------- */
 function tickerItems(games,now,f1,indy){
  var items=[];
@@ -550,6 +613,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 /* ================= runtime ================= */
 var QA=/[?&]qa=/.test(location.search);
 var QA_BANNER=/[?&]qa=banner/.test(location.search);
+var QA_FALLBACK=/[?&]qa=fallback/.test(location.search);
 var seq=0,pending={};
 window.__hsbCallback=function(id,ok,payload){
  var p=pending[id];if(!p)return;delete pending[id];clearTimeout(p.timer);
@@ -858,13 +922,13 @@ function renderHero(now){
  el('heroasub').textContent=a.record||'';
  el('herobsub').textContent=b.record||'';
  if(hero.state==='pre'){
-  el('heroascore').textContent='–';el('herobscore').textContent='–';
+  el('heroascore').innerHTML='&nbsp;';el('herobscore').innerHTML='&nbsp;';
   el('heroperiod').textContent=fmtDayET(hero.date).toUpperCase();
   el('heroclock').textContent=fmtTimeET(hero.date);
   el('herocount').textContent=countdownText(hero.date,now).toUpperCase();
  }else{
-  el('heroascore').textContent=a.score==null?'–':a.score;
-  el('herobscore').textContent=b.score==null?'–':b.score;
+  el('heroascore').textContent=(a.score==null||isNaN(a.score))?'–':a.score;
+  el('herobscore').textContent=(b.score==null||isNaN(b.score))?'–':b.score;
   el('heroperiod').textContent=periodLabel(hero);
   el('heroclock').textContent=hero.state==='in'?(hero.clock||''):'';
   el('herocount').textContent=hero.state==='in'&&hero.situation&&hero.situation.downDistance?
@@ -888,7 +952,7 @@ function renderHero(now){
  }
  el('heronote').textContent=note;
 }
-function teamRow(team,now){
+function teamRow(team,now,compact){
  var st=teamStatus(allGames(),team,now);
  var info=state.teamInfo[team.key]||{};
  var rank=team.league==='mbb'?state.rankings[team.id]:null;
@@ -899,9 +963,9 @@ function teamRow(team,now){
   detail='<span class="live">● LIVE</span> <b>'+esc(gameLine(st.game,team).replace(team.name+' ',''))+'</b>';
  }else if(st.game){
   detail=esc(gameLine(st.game,team).replace(new RegExp('^#\\d+ '+team.name+' '),'').replace(team.name+' ',''));
-  if(st.kind==='next'&&st.last)detail+='<br>Last: '+esc(gameLine(st.last,team).replace(team.name+' ',''));
+  if(st.kind==='next'&&st.last&&hasScores(st.last))detail+='<br>Last: '+esc(gameLine(st.last,team).replace(team.name+' ',''));
  }else detail='Season schedule loading…';
- if(info.standing)detail+='<br>'+esc(info.standing);
+ if(info.standing&&!compact)detail+='<br>'+esc(info.standing);
  return '<div class="row"><div class="team">'+head+'</div><div class="detail">'+detail+'</div></div>';
 }
 function renderColumns(now){
@@ -916,8 +980,9 @@ function renderColumns(now){
   html+='<div class="row"><div class="team">'+esc(f.season||'')+' Season Complete</div>'+
    '<div class="detail">Winter break — next calendar TBA</div></div>';
   if(state.f1Podium)html+='<div class="row"><div class="team">'+esc(state.f1Podium.race)+'</div>'+
-   '<div class="detail">🏆 '+esc(state.f1Podium.top[0]||'')+'<br>2. '+esc(state.f1Podium.top[1]||'')+
-   ' · 3. '+esc(state.f1Podium.top[2]||'')+'</div></div>';
+   '<div class="detail">🏆 '+esc(shortDriverName(state.f1Podium.top[0]||''))+
+   '<br>2. '+esc(shortDriverName(state.f1Podium.top[1]||''))+
+   '<br>3. '+esc(shortDriverName(state.f1Podium.top[2]||''))+'</div></div>';
  }else{
   html+='<div class="row"><div class="team">'+esc(f.race.name)+'</div>'+
    '<div class="detail"><b>'+esc(countdownText(f.race.raceTs,now))+'</b> · '+
@@ -930,12 +995,12 @@ function renderColumns(now){
  if(state.f1Drivers.length){
   html+='<div class="row"><div class="team" style="font-size:1.05vw;color:#9fb0c3">Drivers</div>'+
    state.f1Drivers.map(function(d){
-    return '<div class="detail"><b>'+esc(d.pos)+'.</b> '+esc(d.name)+' — '+esc(d.points)+' pts</div>';
+    return '<div class="detail"><b>'+esc(d.pos)+'.</b> '+esc(shortDriverName(d.name))+' — '+esc(d.points)+' pts</div>';
    }).join('')+'</div>';
  }
  if(state.f1Constructors.length){
   html+='<div class="detail" style="color:#7e8ea3;white-space:normal">'+state.f1Constructors.map(function(c){
-   return esc(c.pos)+'. '+esc(c.name)+' '+esc(c.points);}).join(' · ')+'</div>';
+   return '<span class="nw">'+esc(c.pos)+'. '+esc(shortConstructorName(c.name))+' '+esc(c.points)+'</span>';}).join(' · ')+'</div>';
  }
  el('col-f1').innerHTML=html;
  /* Indiana */
@@ -944,7 +1009,7 @@ function renderColumns(now){
  var ih='<div class="row"><div class="team">Indy 500</div><div class="detail"><b>'+days+' days</b> · '+
   esc(fmtDayET(indy.getTime()))+' · IMS</div></div>';
  ih+=TEAMS.filter(function(t){return t.col==='indiana';})
-  .map(function(t){return teamRow(t,now);}).join('');
+  .map(function(t){return teamRow(t,now,true);}).join('');
  if(state.indians){
   ih+='<div class="row"><div class="team">Indianapolis Indians</div><div class="detail">'+
    (state.indians.home?'vs ':'at ')+esc(state.indians.opp)+' · '+esc(fmtDayTime(state.indians.ts))+
@@ -952,7 +1017,7 @@ function renderColumns(now){
  }else ih+='<div class="row"><div class="team">Indianapolis Indians</div>'+
   '<div class="detail">Triple-A · season Mar–Sep</div></div>';
  ih+='<div class="row"><div class="team">Indy Fuel</div>'+
-  '<div class="detail">ECHL hockey · Fishers Event Center<br>Season Oct–Apr</div></div>';
+  '<div class="detail">ECHL · Fishers Event Center</div></div>';
  el('col-indiana').innerHTML=ih;
 }
 function renderTicker(now){
@@ -982,28 +1047,91 @@ function renderAll(){
 }
 
 /* ---------- highlights video ---------- */
+/* Embed first (muted autoplay). The player must report ready via the
+   IFrame API postMessage channel; on error or 9s silence we latch into
+   thumbnail mode for the session so the panel never shows a broken
+   player. OK in thumbnail mode opens the video in the YouTube app. */
 var videoFullscreen=false;
+var videoMode='embed'; /* 'embed' | 'thumb' */
+var videoReady=false;
+var videoFallbackLatched=false;
+var videoGen=0,videoTimer=null;
+function videoModeLabel(){
+ return videoMode==='thumb'?'thumbnail fallback (OK opens YouTube app)':
+  (videoReady?'YouTube embed playing':'YouTube embed loading');
+}
+function currentVideo(){
+ return state.videos[state.videoIdx%Math.max(1,state.videos.length)];
+}
+function setVideoHint(){
+ var hint=document.querySelector('#videohead .vh');
+ if(hint)hint.textContent=videoMode==='thumb'?'OK = OPEN IN YOUTUBE':'OK = FULLSCREEN + SOUND';
+}
+function showThumb(v){
+ videoMode='thumb';setVideoHint();
+ var thumb=v.thumb||('https://i.ytimg.com/vi/'+v.videoId+'/hqdefault.jpg');
+ el('videoframe').innerHTML='<div class="thumbwrap"><img alt="" src="'+esc(thumb)+
+  '" onerror="this.style.display=\'none\'"><div class="thumbplay">▶</div>'+
+  '<div class="thumbhint">Press OK to watch on YouTube</div></div>';
+}
+function armVideoWatchdog(gen,startedAt){
+ if(videoTimer)clearTimeout(videoTimer);
+ videoTimer=setTimeout(function(){
+  if(gen!==videoGen||videoFullscreen)return;
+  if(videoFallbackDue(startedAt,Date.now(),videoReady,9000)){
+   videoFallbackLatched=true;
+   var v=currentVideo();if(v)showThumb(v);
+  }
+ },9200);
+}
 function showVideo(){
- var v=state.videos[state.videoIdx%Math.max(1,state.videos.length)];
+ var v=currentVideo();
  var frame=el('videoframe');
  if(!v){el('videotitle').textContent='Highlights unavailable right now.';return;}
  el('videotitle').innerHTML='<span class="src">'+esc(v.channel)+'</span><br>'+esc(v.title);
- if(QA){ /* QA renders use a placeholder so the frame is deterministic */
+ if(QA&&!QA_FALLBACK){ /* QA renders use a placeholder so the frame is deterministic */
+  videoMode='embed';setVideoHint();
   frame.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;'+
    'justify-content:center;background:linear-gradient(135deg,#1c2129,#0b0d10);'+
    'font-size:4vw;color:#d7263d">▶</div>';
   return;
  }
- var src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.videoId)+
-  '?autoplay=1&mute=1&playsinline=1&rel=0&cc_load_policy=1&controls=0';
+ if(QA_FALLBACK||videoFallbackLatched||!validVideoId(v.videoId)){showThumb(v);return;}
+ videoMode='embed';videoReady=false;setVideoHint();
+ var gen=++videoGen,startedAt=Date.now();
+ var src=youtubeEmbedUrl(v.videoId,{muted:true,controls:false});
  frame.innerHTML='<iframe title="Highlights" src="'+src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
- /* if the embed is blocked, fall back to thumbnail + title */
- setTimeout(function(){
-  var f=frame.querySelector('iframe');
-  if(f&&!f.dataset.ok){
-   try{var d=f.contentWindow&&f.contentWindow.length;}catch(e){/* cross-origin = loaded */}
+ var f=frame.querySelector('iframe');
+ if(f)f.addEventListener('load',function(){
+  /* ask the player to start sending IFrame API events */
+  try{f.contentWindow.postMessage(JSON.stringify(
+   {event:'listening',id:'hsb-highlights',channel:'widget'}),YT_ORIGIN);}catch(e){}
+ });
+ armVideoWatchdog(gen,startedAt);
+}
+window.addEventListener('message',function(e){
+ if(e.origin!==YT_ORIGIN&&e.origin!=='https://www.youtube.com')return;
+ var d=e.data;
+ if(typeof d==='string'){try{d=JSON.parse(d);}catch(err){return;}}
+ if(!d||!d.event)return;
+ if(d.event==='onReady'||d.event==='infoDelivery'||d.event==='onStateChange'){
+  videoReady=true;
+  if(videoTimer)clearTimeout(videoTimer);
+ }else if(d.event==='onError'){
+  if(videoFullscreen){
+   videoFullscreen=false;
+   if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
   }
- },4000);
+  videoFallbackLatched=true;videoReady=false;
+  var v=currentVideo();if(v)showThumb(v);
+ }
+});
+function openExternalVideo(v){
+ if(!v||!validVideoId(v.videoId))return;
+ if(window.SportsData&&window.SportsData.openVideo){
+  try{if(window.SportsData.openVideo(v.videoId))return;}catch(e){}
+ }
+ try{window.open(youtubeWatchUrl(v.videoId),'_blank');}catch(e){}
 }
 function nextVideo(){
  if(videoFullscreen||state.videos.length<2)return;
@@ -1011,15 +1139,24 @@ function nextVideo(){
  showVideo();
 }
 function toggleVideoFullscreen(){
- var panel=el('videopanel'),v=state.videos[state.videoIdx%Math.max(1,state.videos.length)];
+ var panel=el('videopanel'),v=currentVideo();
  if(!v)return;
+ if(videoMode==='thumb'||videoFallbackLatched||!videoReady){
+  /* embed not proven working: hand off to the YouTube app */
+  openExternalVideo(v);return;
+ }
  if(!videoFullscreen){
   videoFullscreen=true;
-  var src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.videoId)+
-   '?autoplay=1&playsinline=1&rel=0&cc_load_policy=1';
+  var src=youtubeEmbedUrl(v.videoId,{muted:false});
   el('videoframe').innerHTML='<iframe title="Highlights" src="'+src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
   var f=el('videoframe').querySelector('iframe');
-  if(f&&f.requestFullscreen)f.requestFullscreen().catch(function(){});
+  if(f){
+   f.addEventListener('load',function(){
+    try{f.contentWindow.postMessage(JSON.stringify(
+     {event:'listening',id:'hsb-highlights',channel:'widget'}),YT_ORIGIN);}catch(e){}
+   });
+   if(f.requestFullscreen)f.requestFullscreen().catch(function(){});
+  }
  }else{
   videoFullscreen=false;
   if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
@@ -1041,6 +1178,7 @@ function renderDiagnostics(){
  }).join('');
  el('diagbody').innerHTML='<table><tr><th>Component</th><th>Status</th><th>Last OK (ET)</th><th>Error</th></tr>'+
   rows+'</table><p style="margin-top:2vh;font-size:1.1vw;color:#9fb0c3">Hoosier Sports Board v'+VERSION+
+  ' · Highlights: '+esc(videoModeLabel())+
   ' · Data: ESPN, Jolpica F1, MLB Stats, YouTube RSS · All times Indianapolis</p>';
 }
 function toggleDiagnostics(force){
