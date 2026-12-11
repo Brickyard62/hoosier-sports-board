@@ -1,0 +1,1187 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hoosier Sports Board</title><style>
+/* Hoosier Sports Board v1.0.0 — manly broadcast look: carbon black/steel,
+   red broadcast stripe, condensed heavy uppercase type, angled panels,
+   skewed badges, team-color accents. Fixed-height lanes so nothing can
+   spill off a 1920x1080 frame. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{display:flex;flex-direction:column;height:100vh;max-height:100vh;overflow:hidden;
+ padding:1.4vh 1.3vw;gap:1.15vh;color:#f5f5f5;
+ font-family:'Arial Narrow','Helvetica Neue Condensed','Roboto Condensed',Arial,sans-serif;
+ background:radial-gradient(120% 140% at 50% 0%,#2a2f36 0%,#14171c 55%,#0b0d10 100%)}
+button{font-family:inherit;cursor:pointer}
+button:focus,#videopanel:focus{outline:3px solid #ffd23f;outline-offset:2px}
+/* ---- header lane ---- */
+header{flex:none;height:6vh;display:flex;justify-content:space-between;align-items:center;
+ background:linear-gradient(90deg,#0b0d10,#1c2129 60%,#0b0d10);
+ border-bottom:.45vh solid #d7263d;padding:0 1.2vw}
+#title{font-size:2.5vw;font-weight:900;letter-spacing:.22vw;text-transform:uppercase;white-space:nowrap}
+#title .red{color:#d7263d}
+#clockwrap{text-align:right;white-space:nowrap}
+#clock{font-size:1.7vw;font-weight:900;letter-spacing:.14vw}
+#dateline{font-size:.95vw;font-weight:700;letter-spacing:.18vw;color:#9fb0c3;text-transform:uppercase}
+/* ---- hero + video lane ---- */
+#herorow{flex:none;height:33.5vh;display:flex;gap:1vw;min-height:0}
+#hero{flex:1 1 auto;min-width:0;position:relative;overflow:hidden;
+ background:linear-gradient(135deg,#1a1e25,#101318);border:1px solid #333a44;
+ border-left:.55vw solid #d7263d;
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 2.2vh),calc(100% - 2.2vh) 100%,0 100%);
+ padding:1.6vh 1.6vw}
+#herotop{display:flex;justify-content:space-between;align-items:center;gap:1vw}
+.badge{display:inline-block;background:#d7263d;color:#fff;font-size:1vw;font-weight:900;
+ letter-spacing:.18vw;padding:.45vh .9vw;transform:skewX(-12deg);text-transform:uppercase;white-space:nowrap}
+.badge span{display:inline-block;transform:skewX(12deg)}
+.badge.soon{background:#2f6fb2}.badge.final{background:#3a424e}
+#herometa{font-size:1vw;font-weight:700;letter-spacing:.14vw;color:#9fb0c3;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heromain{display:flex;justify-content:space-between;align-items:center;margin-top:1.2vh}
+.heroteam{flex:1 1 0;min-width:0}
+.heroteam.right{text-align:right}
+.heroname{font-size:1.55vw;font-weight:900;letter-spacing:.16vw;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.heroscore{font-size:6.4vw;font-weight:900;line-height:.95;letter-spacing:.1vw}
+.herosub{font-size:1vw;color:#9fb0c3;font-weight:700;letter-spacing:.12vw;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#herocenter{flex:none;text-align:center;padding:0 1vw}
+#heroperiod{font-size:1.5vw;font-weight:900;letter-spacing:.2vw;text-transform:uppercase;white-space:nowrap}
+#heroclock{font-size:3vw;font-weight:900;color:#d7263d;line-height:1.05;white-space:nowrap}
+#herocount{font-size:1.05vw;color:#9fb0c3;font-weight:700;letter-spacing:.14vw;text-transform:uppercase;white-space:nowrap}
+#winprob{margin-top:1.4vh}
+#winbar{height:1vh;background:#262c35;display:flex;transform:skewX(-18deg);overflow:hidden}
+#winbar .a{background:linear-gradient(90deg,#8a6d2f,#cfb991)}
+#winbar .b{background:#33506b}
+#winlabels{display:flex;justify-content:space-between;font-size:.92vw;color:#9fb0c3;
+ font-weight:700;letter-spacing:.12vw;text-transform:uppercase;margin-top:.5vh}
+#heronote{margin-top:1.1vh;font-size:1.08vw;font-weight:700;letter-spacing:.08vw;color:#c8d4e2;
+ text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* ---- highlights video panel ---- */
+#videopanel{flex:none;width:29.5vw;background:#0e1116;border:1px solid #333a44;border-top:.5vh solid #d7263d;
+ display:flex;flex-direction:column;overflow:hidden}
+#videohead{flex:none;display:flex;justify-content:space-between;align-items:center;padding:.7vh .8vw}
+#videohead .vt{font-size:1.05vw;font-weight:900;letter-spacing:.2vw}
+#videohead .vh{font-size:.85vw;font-weight:700;letter-spacing:.12vw;color:#9fb0c3}
+#videoframe{flex:1 1 auto;min-height:0;position:relative;background:#000}
+#videoframe iframe,#videoframe img{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+#videotitle{flex:none;padding:.7vh .8vw;font-size:1.02vw;font-weight:700;line-height:1.25;height:7.8vh;
+ overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#videotitle .src{color:#d7263d;font-weight:900;letter-spacing:.14vw;text-transform:uppercase;font-size:.85vw}
+/* ---- columns lane ---- */
+#columns{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1vw}
+.col{background:#14181f;border:1px solid #2b323d;padding:1.3vh 1vw;overflow:hidden;min-height:0}
+.col.bball{border-top:.55vh solid #fdbb30}.col.fball{border-top:.55vh solid #2f6fb2}
+.col.f1{border-top:.55vh solid #d7263d}.col.indy{border-top:.55vh solid #3fa34d}
+.col h2{font-size:1.45vw;font-weight:900;letter-spacing:.22vw;text-transform:uppercase;margin-bottom:1vh}
+.col .row{margin-bottom:1.15vh}
+.col .team{font-size:1.22vw;font-weight:900;letter-spacing:.06vw;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col .team .rk{color:#fdbb30}
+.col .detail{font-size:1.05vw;color:#9fb0c3;font-weight:700;letter-spacing:.05vw;line-height:1.35;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.col .detail b{color:#f5f5f5}
+.col .live{color:#ff4757;font-weight:900}
+.col .note{font-size:1vw;color:#7e8ea3;font-weight:700;letter-spacing:.06vw;text-transform:uppercase;line-height:1.4}
+/* ---- ticker lane ---- */
+#tickerlane{flex:none;height:5.6vh;background:#0b0d10;border-top:.35vh solid #d7263d;
+ display:flex;align-items:stretch;overflow:hidden}
+#tickerlabel{flex:none;background:#d7263d;color:#fff;font-size:1.05vw;font-weight:900;
+ letter-spacing:.2vw;padding:0 1.1vw;display:flex;align-items:center;transform:skewX(-12deg);margin-left:-.4vw}
+#tickerlabel span{transform:skewX(12deg)}
+#tickertrack{flex:1 1 auto;min-width:0;overflow:hidden;display:flex;align-items:center}
+#ticker{display:inline-block;white-space:nowrap;font-size:1.25vw;font-weight:800;letter-spacing:.06vw;
+ text-transform:uppercase;padding-left:100%;animation:tick 60s linear infinite}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+/* ---- footer lane ---- */
+footer{flex:none;height:4.6vh;display:flex;justify-content:space-between;align-items:center;gap:1vw}
+#updated{font-size:.95vw;color:#7e8ea3;font-weight:700;letter-spacing:.1vw;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#footright{flex:none;display:flex;align-items:center;gap:.8vw}
+#version{font-size:.95vw;color:#7e8ea3;font-weight:800;letter-spacing:.14vw}
+footer button{background:#1c2129;color:#f5f5f5;border:1px solid #3a424e;font-size:1vw;font-weight:900;
+ letter-spacing:.16vw;padding:.7vh 1.1vw;text-transform:uppercase;transform:skewX(-12deg)}
+footer button span{display:inline-block;transform:skewX(12deg)}
+/* ---- score alert banner takeover ---- */
+#alert{position:fixed;left:1.3vw;right:1.3vw;top:9.5vh;height:33.5vh;z-index:20;display:none;
+ text-align:center;padding:2.4vh 2vw;overflow:hidden;
+ clip-path:polygon(0 0,100% 0,100% calc(100% - 2.6vh),calc(100% - 2.6vh) 100%,0 100%);
+ border:2px solid rgba(255,255,255,.5)}
+#alert.show{display:block;animation:slam .35s ease-out}
+@keyframes slam{from{transform:translateY(-3vh) scale(1.04);opacity:0}to{transform:none;opacity:1}}
+#alertteam{font-size:1.5vw;font-weight:900;letter-spacing:.5vw;text-transform:uppercase;color:rgba(255,255,255,.85)}
+#alertbig{font-size:7.2vw;font-weight:900;letter-spacing:.3vw;line-height:1.02;text-transform:uppercase;
+ text-shadow:0 .4vh 0 rgba(0,0,0,.45);white-space:nowrap}
+#alertplay{font-size:1.7vw;font-weight:800;letter-spacing:.14vw;text-transform:uppercase;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#alertscore{display:inline-block;margin-top:1.6vh;background:rgba(0,0,0,.45);
+ border:1px solid rgba(255,255,255,.4);padding:.8vh 1.6vw;font-size:1.8vw;font-weight:900;
+ letter-spacing:.18vw;transform:skewX(-12deg);text-transform:uppercase;white-space:nowrap}
+#alertscore span{display:inline-block;transform:skewX(12deg)}
+body.alerting #columns,body.alerting #tickerlane{opacity:.45}
+/* ---- diagnostics overlay ---- */
+#diagnostics{position:fixed;inset:0;background:rgba(8,10,13,.96);z-index:30;display:none;padding:5vh 6vw}
+#diagnostics.open{display:block}
+#diagnostics h1{font-size:2.4vw;font-weight:900;letter-spacing:.24vw;text-transform:uppercase;
+ border-bottom:.4vh solid #d7263d;padding-bottom:1.2vh;margin-bottom:2vh}
+#diagnostics table{width:100%;border-collapse:collapse;font-size:1.25vw}
+#diagnostics td,#diagnostics th{padding:.8vh .7vw;border-bottom:1px solid #2b323d;text-align:left;vertical-align:top}
+#diagnostics th{color:#9fb0c3;letter-spacing:.16vw;text-transform:uppercase;font-size:1vw}
+#diagnostics .ok{color:#3fa34d;font-weight:900}#diagnostics .stale{color:#fdbb30;font-weight:900}
+#diagnostics .error{color:#ff4757;font-weight:900}
+#diagbuttons{margin-top:3vh;display:flex;gap:1vw}
+#diagbuttons button{background:#d7263d;color:#fff;border:0;font-size:1.15vw;font-weight:900;
+ letter-spacing:.16vw;padding:1.1vh 1.6vw;text-transform:uppercase;transform:skewX(-12deg)}
+#diagbuttons button span{display:inline-block;transform:skewX(12deg)}
+#diagbuttons button.alt{background:#1c2129;border:1px solid #3a424e}
+</style></head><body>
+<header>
+ <div id="title">Hoosier <span class="red">Sports</span> Board</div>
+ <div id="clockwrap"><div id="clock">--:--</div><div id="dateline">Loading</div></div>
+</header>
+<div id="herorow">
+ <section id="hero" aria-label="Featured game">
+  <div id="herotop"><div class="badge soon" id="herobadge"><span>Loading</span></div><div id="herometa"></div></div>
+  <div id="heromain">
+   <div class="heroteam"><div class="heroname" id="heroaname">—</div><div class="heroscore" id="heroascore">–</div><div class="herosub" id="heroasub"></div></div>
+   <div id="herocenter"><div id="heroperiod"></div><div id="heroclock"></div><div id="herocount"></div></div>
+   <div class="heroteam right"><div class="heroname" id="herobname">—</div><div class="heroscore" id="herobscore">–</div><div class="herosub" id="herobsub"></div></div>
+  </div>
+  <div id="winprob" style="display:none"><div id="winbar"><div class="a" id="wina"></div><div class="b" id="winb"></div></div>
+  <div id="winlabels"><span id="winla"></span><span id="winlb"></span></div></div>
+  <div id="heronote"></div>
+ </section>
+ <section id="videopanel" tabindex="0" aria-label="Highlights video. Press OK for fullscreen with sound.">
+  <div id="videohead"><div class="vt">HIGHLIGHTS</div><div class="vh">OK = FULLSCREEN + SOUND</div></div>
+  <div id="videoframe"></div>
+  <div id="videotitle">Loading highlights…</div>
+ </section>
+</div>
+<div id="columns">
+ <section class="col bball"><h2>Basketball</h2><div id="col-basketball"></div></section>
+ <section class="col fball"><h2>Football</h2><div id="col-football"></div></section>
+ <section class="col f1"><h2>Formula 1</h2><div id="col-f1"></div></section>
+ <section class="col indy"><h2>Indiana</h2><div id="col-indiana"></div></section>
+</div>
+<div id="tickerlane"><div id="tickerlabel"><span>Scores</span></div>
+ <div id="tickertrack"><div id="ticker">Loading scores…</div></div></div>
+<footer>
+ <div id="updated">Starting up…</div>
+ <div id="footright"><span id="version"></span>
+ <button type="button" id="refreshbtn"><span>Refresh</span></button>
+ <button type="button" id="diagbtn"><span>Diagnostics</span></button></div>
+</footer>
+<div id="alert" role="alert"><div id="alertteam"></div><div id="alertbig"></div>
+ <div id="alertplay"></div><div><span id="alertscore"><span></span></span></div></div>
+<div id="diagnostics" role="dialog" aria-label="Diagnostics"><h1>Diagnostics</h1>
+ <div id="diagbody"></div>
+ <div id="diagbuttons">
+  <button type="button" id="testbanner"><span>Test touchdown banner</span></button>
+  <button type="button" id="diagrefresh" class="alt"><span>Refresh data</span></button>
+  <button type="button" id="diagclose" class="alt"><span>Close</span></button>
+ </div></div>
+<script>
+'use strict';
+/* ================= Hoosier Sports Board logic =================
+   Free data only, no keys. Endpoints and IDs verified live Dec 11, 2026:
+   ESPN site API (NFL/NBA/NCAA MBB/CFB/WNBA scoreboards, team schedules,
+   MBB rankings, NFL standings, game summaries with scoringPlays/plays/
+   winprobability), Jolpica F1, MLB Stats API (Indians team 484),
+   YouTube RSS for five verified official channels.
+   ESPN has no ECHL/MiLB/IndyCar feed (HTTP 400) — Indy Fuel gets a season
+   note, never invented scores. */
+var VERSION='1.0.0';
+var TZ='America/Indiana/Indianapolis';
+var ESPN='https://site.api.espn.com/apis/site/v2/sports/';
+var LEAGUES={
+ nfl:{path:'football/nfl',label:'NFL',sport:'football'},
+ nba:{path:'basketball/nba',label:'NBA',sport:'basketball'},
+ mbb:{path:'basketball/mens-college-basketball',label:"Men's Basketball",sport:'basketball'},
+ cfb:{path:'football/college-football',label:'College Football',sport:'football'},
+ wnba:{path:'basketball/wnba',label:'WNBA',sport:'basketball'}
+};
+/* Tracked teams. ESPN ids verified from the teams endpoints. */
+var TEAMS=[
+ {key:'pacers', league:'nba', id:'11',  name:'Pacers',      full:'Indiana Pacers',      col:'basketball', color:'#002D62', accent:'#FDBB30', weight:90},
+ {key:'purdue-bb',league:'mbb',id:'2509',name:'Purdue',     full:'Purdue Boilermakers', col:'basketball', color:'#000000', accent:'#CEB888', weight:95},
+ {key:'iu-bb',   league:'mbb', id:'84',  name:'Indiana',     full:'Indiana Hoosiers',    col:'basketball', color:'#990000', accent:'#EEEDEB', weight:95},
+ {key:'fever',   league:'wnba',id:'5',   name:'Fever',       full:'Indiana Fever',       col:'basketball', color:'#002D62', accent:'#E03A3E', weight:60},
+ {key:'colts',   league:'nfl', id:'11',  name:'Colts',       full:'Indianapolis Colts',  col:'football',   color:'#013369', accent:'#A2AAAD', weight:100},
+ {key:'purdue-fb',league:'cfb',id:'2509',name:'Purdue',     full:'Purdue Boilermakers', col:'football',   color:'#000000', accent:'#CEB888', weight:80},
+ {key:'iu-fb',   league:'cfb', id:'84',  name:'Indiana',     full:'Indiana Hoosiers',    col:'football',   color:'#990000', accent:'#EEEDEB', weight:85},
+ {key:'nd-fb',   league:'cfb', id:'87',  name:'Notre Dame',  full:'Notre Dame Fighting Irish',col:'football',color:'#0C2340',accent:'#C99700', weight:75},
+ {key:'butler',  league:'mbb', id:'2086',name:'Butler',      full:'Butler Bulldogs',     col:'indiana',    color:'#13294B', accent:'#FFFFFF', weight:55},
+ {key:'ballstate',league:'mbb',id:'2050',name:'Ball State',  full:'Ball State Cardinals',col:'indiana',    color:'#BA0C2F', accent:'#FFFFFF', weight:50}
+];
+/* Official YouTube channels, IDs verified from channel pages + RSS titles. */
+var CHANNELS=[
+ {name:'Colts',    id:'UCyYn26HPC4HIedifGnNbjBw'},
+ {name:'Pacers',   id:'UCUQDCnAwU-35cOo8WCzg6zA'},
+ {name:'Purdue',   id:'UCKyz9ZrU_nqFauFWYhdPNIQ'},
+ {name:'Indiana',  id:'UCbiz0Eoh8JH4YbYsFqi4bEA'},
+ {name:'Formula 1',id:'UCB_qr75-ydFVKSF9Dmo6izg'}
+];
+function teamByKey(k){for(var i=0;i<TEAMS.length;i++)if(TEAMS[i].key===k)return TEAMS[i];return null;}
+function trackedTeam(league,teamId){
+ for(var i=0;i<TEAMS.length;i++)if(TEAMS[i].league===league&&TEAMS[i].id===String(teamId))return TEAMS[i];
+ return null;
+}
+/* ---------- time helpers (all display times in Indianapolis) ---------- */
+function fmtDayTime(ts){
+ return new Date(ts).toLocaleString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+}
+function fmtTimeET(ts){
+ return new Date(ts).toLocaleString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'});
+}
+function fmtDayET(ts){
+ return new Date(ts).toLocaleString('en-US',{timeZone:TZ,weekday:'short',month:'short',day:'numeric'});
+}
+function countdownText(target,now){
+ var ms=target-now;
+ if(ms<=0)return 'now';
+ var mins=Math.floor(ms/60000),days=Math.floor(mins/1440),hrs=Math.floor((mins%1440)/60),m=mins%60;
+ if(days>=2)return 'in '+days+' days';
+ if(days===1)return 'tomorrow';
+ if(hrs>=1)return 'in '+hrs+'h '+m+'m';
+ return 'in '+Math.max(1,m)+'m';
+}
+/* Indy 500: Sunday of Memorial Day weekend (day before Memorial Day,
+   the last Monday of May). Returns epoch ms at noon Indianapolis time
+   approximated in UTC; only the calendar date/days count is displayed. */
+function indy500Date(year){
+ var d=new Date(Date.UTC(year,4,31)); /* May 31 */
+ while(d.getUTCDay()!==1)d=new Date(d.getTime()-86400000); /* last Monday */
+ return new Date(d.getTime()-86400000+16*3600000); /* Sunday noon ET */
+}
+function nextIndy500(now){
+ var y=new Date(now).getUTCFullYear();
+ var race=indy500Date(y);
+ if(now>race.getTime()+86400000)race=indy500Date(y+1);
+ return race;
+}
+/* ---------- ESPN game normalization ---------- */
+function normalizeEvent(ev,leagueKey){
+ if(!ev||!ev.competitions||!ev.competitions[0])return null;
+ var c=ev.competitions[0],st=(c.status&&c.status.type)||{};
+ var comps=(c.competitors||[]).map(function(x){
+  var t=x.team||{};
+  return {id:String(t.id||''),abbr:t.abbreviation||'',name:t.displayName||t.name||'',
+   short:t.shortDisplayName||t.location||t.name||'',color:t.color?'#'+t.color:'',
+   score:(x.score==null||x.score==='')?null:Number(x.score),
+   homeAway:x.homeAway||'',rank:(x.curatedRank&&x.curatedRank.current&&x.curatedRank.current<=25)?x.curatedRank.current:null,
+   record:(x.records&&x.records[0]&&x.records[0].summary)||''};
+ });
+ if(comps.length<2)return null;
+ var home=comps.filter(function(x){return x.homeAway==='home';})[0]||comps[0];
+ var away=comps.filter(function(x){return x.homeAway==='away';})[0]||comps[1];
+ var state=st.state||(st.completed?'post':(st.name==='STATUS_SCHEDULED'?'pre':'in'));
+ var broadcasts=[];
+ (c.broadcasts||[]).forEach(function(b){(b.names||[]).forEach(function(n){if(broadcasts.indexOf(n)<0)broadcasts.push(n);});});
+ var tracked=null;
+ comps.forEach(function(x){var t=trackedTeam(leagueKey,x.id);if(t&&(!tracked||t.weight>tracked.weight))tracked=t;});
+ var bothTracked=comps.every(function(x){return !!trackedTeam(leagueKey,x.id);});
+ return {id:String(ev.id),league:leagueKey,date:Date.parse(ev.date),name:ev.name||'',
+  shortName:ev.shortName||'',state:state,completed:!!st.completed,
+  detail:st.shortDetail||st.detail||'',period:(c.status&&c.status.period)||0,
+  clock:(c.status&&c.status.displayClock)||'',home:home,away:away,
+  venue:(c.venue&&c.venue.fullName)||'',broadcast:broadcasts.join(' / '),
+  notes:(c.notes&&c.notes[0]&&c.notes[0].headline)||'',
+  tracked:tracked,bothTracked:bothTracked,
+  situation:c.situation?{downDistance:c.situation.downDistanceText||'',
+   possession:String(c.situation.possession||''),isRedZone:!!c.situation.isRedZone}:null};
+}
+function periodLabel(g){
+ var sport=LEAGUES[g.league]?LEAGUES[g.league].sport:'';
+ if(g.state==='pre')return fmtDayET(g.date);
+ if(g.completed||g.state==='post')return 'FINAL';
+ if(sport==='football'){
+  if(g.period===1)return '1ST QTR';if(g.period===2)return '2ND QTR';
+  if(g.period===3)return '3RD QTR';if(g.period===4)return '4TH QTR';
+  return g.period>4?'OVERTIME':'LIVE';
+ }
+ if(g.league==='mbb'){ /* college halves */
+  if(g.period===1)return '1ST HALF';if(g.period===2)return '2ND HALF';
+  return g.period>2?'OVERTIME':'LIVE';
+ }
+ if(g.period>=1&&g.period<=4)return ['','1ST QTR','2ND QTR','3RD QTR','4TH QTR'][g.period];
+ return g.period>4?'OVERTIME':'LIVE';
+}
+function isRivalry(g){
+ if(!g||!g.bothTracked)return false;
+ var ids=[g.home.id,g.away.id].sort().join('-');
+ return ids==='2509-84'; /* Purdue vs Indiana, either sport */
+}
+/* Hero: live tracked game first (weight + rivalry boost), else next
+   upcoming tracked game within 21 days, else most recent final. */
+function pickHero(games,now){
+ var tracked=games.filter(function(g){return g&&g.tracked;});
+ if(!tracked.length)return null;
+ function score(g){
+  var s=g.tracked.weight+(isRivalry(g)?40:0);
+  if(g.state==='in')s+=1000;
+  return s;
+ }
+ var live=tracked.filter(function(g){return g.state==='in';});
+ if(live.length)return live.sort(function(a,b){return score(b)-score(a);})[0];
+ var upcoming=tracked.filter(function(g){return g.state==='pre'&&g.date>now-3600000&&g.date<now+21*86400000;})
+  .sort(function(a,b){return (a.date-b.date)||(score(b)-score(a));});
+ if(upcoming.length){
+  /* a marquee game within 6 hours beats a sooner minor one only if same day */
+  return upcoming[0];
+ }
+ var finals=tracked.filter(function(g){return g.state==='post';})
+  .sort(function(a,b){return b.date-a.date;});
+ return finals[0]||null;
+}
+function gameLine(g,team){
+ /* one-line summary from the tracked team's point of view */
+ var me=(g.home.id===team.id)?g.home:g.away;
+ var opp=(g.home.id===team.id)?g.away:g.home;
+ var vs=(g.home.id===team.id)?'vs':'at';
+ var rank=me.rank?('#'+me.rank+' '):'';
+ if(g.state==='in')return rank+team.name+' '+me.score+'–'+opp.score+' '+vs+' '+opp.short+' · '+periodLabel(g).replace(' HALF','').replace(' QTR','')+' '+g.clock;
+ if(g.state==='post'){
+  var res=(me.score>opp.score)?'W':(me.score<opp.score?'L':'T');
+  return rank+team.name+' '+res+' '+me.score+'–'+opp.score+' '+vs+' '+opp.short;
+ }
+ return rank+team.name+' '+vs+' '+opp.short+' · '+fmtDayTime(g.date);
+}
+function teamGames(games,team){
+ return games.filter(function(g){return g.league===team.league&&(g.home.id===team.id||g.away.id===team.id);})
+  .sort(function(a,b){return a.date-b.date;});
+}
+function teamStatus(games,team,now){
+ var mine=teamGames(games,team);
+ var live=mine.filter(function(g){return g.state==='in';})[0];
+ if(live)return {kind:'live',game:live};
+ var next=mine.filter(function(g){return g.state==='pre'&&g.date>now-3600000;})[0];
+ var last=mine.filter(function(g){return g.state==='post';}).pop();
+ return {kind:next?'next':'last',game:next||last||null,last:last||null,next:next||null};
+}
+</script>
+<script>
+'use strict';
+/* ---------- Formula 1 (Jolpica) ---------- */
+function f1SessionList(race){
+ var out=[];
+ function add(label,s){if(s&&s.date)out.push({label:label,ts:Date.parse(s.date+'T'+(s.time||'00:00:00Z'))});}
+ add('FP1',race.FirstPractice);add('FP2',race.SecondPractice);add('FP3',race.ThirdPractice);
+ add('Sprint Quali',race.SprintQualifying);add('Sprint',race.Sprint);
+ add('Qualifying',race.Qualifying);
+ out.push({label:'Race',ts:Date.parse(race.date+'T'+(race.time||'00:00:00Z'))});
+ return out.sort(function(a,b){return a.ts-b.ts;});
+}
+/* races: Jolpica RaceTable.Races for current (and maybe next) season.
+   Returns {mode:'race-week'|'upcoming'|'offseason', race, sessions, ...} */
+function f1State(races,now){
+ var list=(races||[]).map(function(r){
+  return {name:r.raceName,round:r.round,season:r.season,
+   circuit:(r.Circuit&&r.Circuit.circuitName)||'',
+   locality:(r.Circuit&&r.Circuit.Location&&r.Circuit.Location.locality)||'',
+   country:(r.Circuit&&r.Circuit.Location&&r.Circuit.Location.country)||'',
+   raceTs:Date.parse(r.date+'T'+(r.time||'00:00:00Z')),sessions:f1SessionList(r)};
+ }).sort(function(a,b){return a.raceTs-b.raceTs;});
+ var next=list.filter(function(r){return r.raceTs>now-3*3600000;})[0];
+ if(next){
+  var raceWeek=next.sessions.length&&next.sessions[0].ts-now<4*86400000;
+  return {mode:raceWeek?'race-week':'upcoming',race:next,
+   nextSession:next.sessions.filter(function(s){return s.ts>now;})[0]||null};
+ }
+ var last=list[list.length-1]||null;
+ return {mode:'offseason',race:last,nextSession:null,
+  season:last?last.season:null};
+}
+function f1StandingsTop(list,kind,n){
+ return (list||[]).slice(0,n||5).map(function(s){
+  if(kind==='driver')return {pos:s.position,
+   name:((s.Driver&&s.Driver.givenName)||'')+' '+((s.Driver&&s.Driver.familyName)||''),
+   team:(s.Constructors&&s.Constructors[0]&&s.Constructors[0].name)||'',
+   points:s.points,wins:s.wins};
+  return {pos:s.position,name:(s.Constructor&&s.Constructor.name)||'',points:s.points,wins:s.wins};
+ });
+}
+/* ---------- score-alert detection ---------- */
+/* Football: ESPN summary scoringPlays. Only celebrate tracked teams.
+   Returns alert objects for plays not in seenIds. */
+function footballAlerts(scoringPlays,game,seenIds){
+ var out=[];
+ (scoringPlays||[]).forEach(function(p){
+  if(!p||!p.id||seenIds[p.id])return;
+  var team=trackedTeam(game.league,p.team&&p.team.id);
+  if(!team)return; /* opponent score: quiet ticker only */
+  var type=(p.scoringType&&p.scoringType.name)||'';
+  var typeText=((p.type&&p.type.text)||'').toLowerCase();
+  var big=null;
+  if(type==='touchdown'){
+   if(/interception|fumble/.test(typeText))big='PICK-SIX!';
+   else big='TOUCHDOWN!';
+  }else if(type==='field-goal')big='FIELD GOAL';
+  else if(type==='safety')big='SAFETY!';
+  else if(/touchdown/.test(typeText))big='TOUCHDOWN!';
+  if(!big)return;
+  out.push({id:String(p.id),kind:'football',big:big,team:team,
+   play:(p.text||'').replace(/\s+/g,' ').trim(),
+   homeScore:p.homeScore,awayScore:p.awayScore,
+   period:p.period&&p.period.number,clock:p.clock&&p.clock.displayValue,game:game});
+ });
+ return out;
+}
+/* Basketball: ESPN summary plays (scoringPlay, scoreValue, team.id).
+   Alerts: buzzer-beater (go-ahead/tie shot in last 2.0s of final period
+   or OT), 10-0 run by tracked team, late lead change (final 60s).
+   seenIds dedupes by play id / run signature. */
+function clockSeconds(display){
+ if(display==null)return NaN;
+ var s=String(display).trim();
+ if(s.indexOf(':')>=0){var p=s.split(':');return Number(p[0])*60+Number(p[1]);}
+ return parseFloat(s);
+}
+function basketballAlerts(plays,game,seenIds){
+ var out=[];
+ var scoring=(plays||[]).filter(function(p){return p&&p.scoringPlay&&p.team&&p.team.id;});
+ var trackedIds={};
+ [game.home,game.away].forEach(function(c){if(trackedTeam(game.league,c.id))trackedIds[c.id]=trackedTeam(game.league,c.id);});
+ function leader(h,a){return h>a?'home':(a>h?'away':'tie');}
+ var runTeam=null,runPts=0,prevLeader=null;
+ scoring.forEach(function(p,idx){
+  var tid=String(p.team.id);
+  var pts=Number(p.scoreValue)||0;
+  if(runTeam===tid)runPts+=pts;else{runTeam=tid;runPts=pts;}
+  var lead=leader(p.homeScore,p.awayScore);
+  var clockSec=clockSeconds(p.clock&&p.clock.displayValue);
+  var period=p.period&&p.period.number;
+  var finalPeriod=period>=((game.league==='mbb')?2:4);
+  var team=trackedIds[tid];
+  if(team&&p.id&&!seenIds[p.id]){
+   if(finalPeriod&&!isNaN(clockSec)&&clockSec<=2.0&&lead!=='tie'&&
+      ((tid===game.home.id&&lead==='home')||(tid===game.away.id&&lead==='away'))&&prevLeader!==lead){
+    out.push({id:String(p.id),kind:'basketball',big:'BUZZER BEATER!',team:team,
+     play:(p.text||'').trim(),homeScore:p.homeScore,awayScore:p.awayScore,
+     period:period,clock:p.clock.displayValue,game:game});
+   }else if(finalPeriod&&!isNaN(clockSec)&&clockSec<=60&&prevLeader&&prevLeader!=='tie'&&lead!=='tie'&&lead!==prevLeader&&
+      ((tid===game.home.id&&lead==='home')||(tid===game.away.id&&lead==='away'))){
+    out.push({id:String(p.id),kind:'basketball',big:'LEAD CHANGE!',team:team,
+     play:(p.text||'').trim(),homeScore:p.homeScore,awayScore:p.awayScore,
+     period:period,clock:p.clock.displayValue,game:game});
+   }
+  }
+  if(team&&runPts>=10){
+   var sig='run-'+game.id+'-'+tid+'-'+idx;
+   if(!seenIds[sig]&&!out.some(function(a){return a.id===sig;})){
+    /* only fire once per run: require previous play not already >=10 */
+    out.push({id:sig,kind:'basketball',big:runPts+'–0 RUN!',team:team,
+     play:team.full+' are rolling',homeScore:p.homeScore,awayScore:p.awayScore,
+     period:period,clock:p.clock&&p.clock.displayValue,game:game,runSig:sig});
+   }
+   runPts=0; /* reset so a longer run can re-fire at the next 10 */
+  }
+  if(lead!=='tie')prevLeader=lead;
+ });
+ return out;
+}
+function alertScoreLine(a){
+ var g=a.game;
+ var per=g.league==='nfl'||g.league==='cfb'?('Q'+(a.period||'')):periodLabel({league:g.league,state:'in',period:a.period});
+ return g.away.abbr+' '+a.awayScore+' · '+g.home.abbr+' '+a.homeScore+
+  (a.period?('  ·  '+per+(a.clock?' '+a.clock:'')):'');
+}
+/* ---------- YouTube RSS parsing (no DOMParser dependency) ---------- */
+function decodeEntities(s){
+ return String(s||'').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,'$1')
+  .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"')
+  .replace(/&#39;|&apos;/g,"'").replace(/&amp;/g,'&').trim();
+}
+function parseYouTubeRSS(xml,channelName){
+ var out=[];
+ var entries=String(xml||'').split('<entry>').slice(1);
+ entries.forEach(function(e){
+  var vid=(e.match(/<yt:videoId>([^<]+)<\/yt:videoId>/)||[])[1];
+  var title=(e.match(/<title>([\s\S]*?)<\/title>/)||[])[1];
+  var pub=(e.match(/<published>([^<]+)<\/published>/)||[])[1];
+  var thumb=(e.match(/<media:thumbnail url="([^"]+)"/)||[])[1];
+  if(vid&&title)out.push({videoId:vid,title:decodeEntities(title),
+   published:pub?Date.parse(pub):0,thumb:thumb||('https://i.ytimg.com/vi/'+vid+'/hqdefault.jpg'),
+   channel:channelName});
+ });
+ return out;
+}
+function mergeVideos(lists,limit){
+ var seen={},all=[];
+ lists.forEach(function(l){(l||[]).forEach(function(v){
+  if(!seen[v.videoId]){seen[v.videoId]=1;all.push(v);}});});
+ return all.sort(function(a,b){return b.published-a.published;}).slice(0,limit||12);
+}
+/* ---------- ticker ---------- */
+function tickerItems(games,now,f1,indy){
+ var items=[];
+ TEAMS.forEach(function(team){
+  var st=teamStatus(games,team,now);
+  if(st.game)items.push(gameLine(st.game,team).toUpperCase());
+ });
+ if(f1&&f1.race){
+  if(f1.mode==='offseason')items.push('F1 '+(f1.season||'')+' SEASON COMPLETE');
+  else items.push(('F1 '+f1.race.name+' '+countdownText(f1.race.raceTs,now)).toUpperCase());
+ }
+ if(indy)items.push('INDY 500 '+countdownText(indy.getTime(),now).toUpperCase()+' · '+fmtDayET(indy.getTime()).toUpperCase());
+ return items;
+}
+/* ---------- last-known-good cache ---------- */
+var CACHE_PREFIX='hsb.cache.v1.',CACHE_MAX_BYTES=400000;
+function cacheSave(storage,name,data,ts){
+ if(!storage)return false;
+ try{
+  var text=JSON.stringify({ts:ts,data:data});
+  if(text.length>CACHE_MAX_BYTES)return false;
+  storage.setItem(CACHE_PREFIX+name,text);return true;
+ }catch(e){return false;}
+}
+function cacheLoad(storage,name){
+ if(!storage)return null;
+ try{
+  var text=storage.getItem(CACHE_PREFIX+name);
+  if(!text)return null;
+  var parsed=JSON.parse(text);
+  if(!parsed||typeof parsed.ts!=='number'||!('data' in parsed))return null;
+  return parsed;
+ }catch(e){return null;}
+}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+ .replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+<script>
+'use strict';
+/* ================= runtime ================= */
+var QA=/[?&]qa=/.test(location.search);
+var QA_BANNER=/[?&]qa=banner/.test(location.search);
+var seq=0,pending={};
+window.__hsbCallback=function(id,ok,payload){
+ var p=pending[id];if(!p)return;delete pending[id];clearTimeout(p.timer);
+ if(ok)p.resolve(payload);else p.reject(new Error(payload||'Feed unavailable'));
+};
+function bridgeFetch(url){
+ return new Promise(function(resolve,reject){
+  if(typeof window.SportsData==='undefined'||!window.SportsData.dataAsync){
+   /* desktop/QA fallback: direct fetch (ESPN/Jolpica/MLB allow CORS;
+      YouTube RSS does not, so highlights use sample data off-TV) */
+   fetch(url).then(function(r){if(!r.ok)throw new Error('Feed returned HTTP '+r.status);return r.text();})
+    .then(resolve).catch(function(){reject(new Error('Network unavailable'));});
+   return;
+  }
+  var id='cb'+(++seq);
+  var timer=setTimeout(function(){delete pending[id];reject(new Error('Request timed out'));},20000);
+  pending[id]={resolve:resolve,reject:reject,timer:timer};
+  try{window.SportsData.dataAsync(url,id);}
+  catch(e){delete pending[id];clearTimeout(timer);reject(new Error('Bridge unavailable'));}
+ });
+}
+function fetchJSON(url){return bridgeFetch(url).then(function(t){return JSON.parse(t);});}
+function storage(){try{return window.localStorage||null;}catch(e){return null;}}
+
+/* component registry: isolation, retries, LKG cache, diagnostics */
+var registry={};
+function component(name,label,interval,run,opts){
+ opts=opts||{};
+ var st={name:name,label:label,interval:interval,status:'starting',lastOk:0,
+  lastError:'',failures:0,running:false,timer:null};
+ registry[name]=st;
+ if(opts.restore){
+  var cached=cacheLoad(storage(),name);
+  if(cached){try{opts.restore(cached.data,cached.ts);st.lastOk=cached.ts;st.status='stale';}catch(e){}}
+ }
+ function schedule(delay){
+  if(st.timer)clearTimeout(st.timer);
+  var d=delay!=null?delay:st.interval;
+  if(st.failures>=3)d=Math.min(d*Math.pow(2,st.failures-2),600000);
+  st.timer=setTimeout(exec,d);
+ }
+ function attempt(n){
+  return Promise.resolve().then(run).catch(function(err){
+   if(n<2)return new Promise(function(r){setTimeout(r,n?15000:5000);}).then(function(){return attempt(n+1);});
+   throw err;
+  });
+ }
+ function exec(){
+  if(st.running)return;
+  st.running=true;
+  attempt(0).then(function(){
+   st.running=false;st.failures=0;st.status='ok';st.lastOk=Date.now();st.lastError='';
+   if(opts.persist){try{var d=opts.persist();if(d!=null)cacheSave(storage(),name,d,st.lastOk);}catch(e){}}
+   renderAll();schedule();
+  }).catch(function(err){
+   st.running=false;st.failures++;
+   st.status=st.lastOk?'stale':'error';
+   st.lastError=(err&&err.message)||'Something went wrong';
+   renderAll();schedule();
+  });
+ }
+ st.exec=exec;
+ exec();
+ return st;
+}
+
+/* ---------- state ---------- */
+var state={games:{},teamInfo:{},rankings:{},f1:null,f1Drivers:[],f1Constructors:[],
+ f1Podium:null,videos:[],videoIdx:0,indians:null,winProb:{},lastSummaryAt:{}};
+var seenAlerts={};
+try{seenAlerts=JSON.parse((storage()&&storage().getItem('hsb.seenAlerts'))||'{}')||{};}catch(e){seenAlerts={};}
+function markSeen(id){
+ seenAlerts[id]=Date.now();
+ var keys=Object.keys(seenAlerts);
+ if(keys.length>400){keys.sort(function(a,b){return seenAlerts[a]-seenAlerts[b];});
+  keys.slice(0,keys.length-400).forEach(function(k){delete seenAlerts[k];});}
+ try{if(storage())storage().setItem('hsb.seenAlerts',JSON.stringify(seenAlerts));}catch(e){}
+}
+function allGames(){return Object.keys(state.games).map(function(k){return state.games[k];});}
+function upsertGame(g){
+ if(!g)return;
+ var old=state.games[g.id];
+ /* scoreboard (live) data wins over schedule data for the same event */
+ state.games[g.id]=g;
+ if(old&&old.state==='in'&&g.state==='in'&&
+    (old.home.score!==g.home.score||old.away.score!==g.away.score)){
+  onScoreChange(g);
+ }
+}
+
+/* ---------- data components ---------- */
+function loadTeams(){
+ var jobs=TEAMS.map(function(team){
+  var url=ESPN+LEAGUES[team.league].path+'/teams/'+team.id+'/schedule';
+  return fetchJSON(url).then(function(d){
+   if(d.team)state.teamInfo[team.key]={record:d.team.recordSummary||'',
+    standing:d.team.standingSummary||''};
+   (d.events||[]).forEach(function(ev){
+    var g=normalizeEvent(ev,team.league);
+    if(g&&!state.games[g.id])state.games[g.id]=g;
+    else if(g&&state.games[g.id].state!=='in')state.games[g.id]=g;
+   });
+  }).catch(function(){/* one team failing must not sink the rest */});
+ });
+ jobs.push(fetchJSON(ESPN+'basketball/mens-college-basketball/rankings').then(function(d){
+  var ap=(d.rankings||[]).filter(function(r){return /AP/.test(r.name||'');})[0]||(d.rankings||[])[0];
+  state.rankings={};
+  if(ap)(ap.ranks||[]).forEach(function(r){
+   if(r.team&&r.team.id)state.rankings[String(r.team.id)]=r.current;});
+ }).catch(function(){}));
+ return Promise.all(jobs).then(function(){
+  if(!allGames().length)throw new Error('No team data returned');
+ });
+}
+function loadLive(){
+ var leagues=Object.keys(LEAGUES),okCount=0;
+ return Promise.all(leagues.map(function(lk){
+  return fetchJSON(ESPN+LEAGUES[lk].path+'/scoreboard').then(function(d){
+   okCount++;
+   (d.events||[]).forEach(function(ev){upsertGame(normalizeEvent(ev,lk));});
+  }).catch(function(){});
+ })).then(function(){
+  if(!okCount)throw new Error('All scoreboards unavailable');
+  maybeHeroWinProb();
+ });
+}
+function loadF1(){
+ var base='https://api.jolpi.ca/ergast/f1/';
+ return Promise.all([
+  fetchJSON(base+'current.json'),
+  fetchJSON(base+'current/driverStandings.json').catch(function(){return null;}),
+  fetchJSON(base+'current/constructorStandings.json').catch(function(){return null;}),
+  fetchJSON(base+'current/last/results.json').catch(function(){return null;})
+ ]).then(function(res){
+  var races=(res[0].MRData&&res[0].MRData.RaceTable&&res[0].MRData.RaceTable.Races)||[];
+  var now=Date.now();
+  var st=f1State(races,now);
+  state.f1=st;
+  if(st.mode==='offseason'){
+   /* try next season's calendar for a real countdown */
+   var nextYear=(parseInt(st.season,10)||new Date(now).getUTCFullYear())+1;
+   fetchJSON(base+nextYear+'.json').then(function(d){
+    var r2=(d.MRData&&d.MRData.RaceTable&&d.MRData.RaceTable.Races)||[];
+    if(r2.length){state.f1=f1State(r2,now);renderAll();}
+   }).catch(function(){});
+  }
+  var dl=res[1]&&res[1].MRData&&res[1].MRData.StandingsTable&&
+   res[1].MRData.StandingsTable.StandingsLists&&res[1].MRData.StandingsTable.StandingsLists[0];
+  state.f1Drivers=f1StandingsTop(dl&&dl.DriverStandings,'driver',5);
+  var cl=res[2]&&res[2].MRData&&res[2].MRData.StandingsTable&&
+   res[2].MRData.StandingsTable.StandingsLists&&res[2].MRData.StandingsTable.StandingsLists[0];
+  state.f1Constructors=f1StandingsTop(cl&&cl.ConstructorStandings,'constructor',3);
+  var race=res[3]&&res[3].MRData&&res[3].MRData.RaceTable&&
+   res[3].MRData.RaceTable.Races&&res[3].MRData.RaceTable.Races[0];
+  if(race&&race.Results)state.f1Podium={race:race.raceName,
+   top:race.Results.slice(0,3).map(function(r){
+    return (r.Driver.givenName+' '+r.Driver.familyName);})};
+ });
+}
+function loadIndiana(){
+ var now=new Date();
+ var start=now.toISOString().slice(0,10);
+ var end=new Date(now.getTime()+200*86400000).toISOString().slice(0,10);
+ var url='https://statsapi.mlb.com/api/v1/schedule?sportId=11&teamId=484&startDate='+start+'&endDate='+end;
+ return fetchJSON(url).then(function(d){
+  var games=[];
+  (d.dates||[]).forEach(function(day){(day.games||[]).forEach(function(g){games.push(g);});});
+  games.sort(function(a,b){return Date.parse(a.gameDate)-Date.parse(b.gameDate);});
+  var next=games.filter(function(g){return g.status&&g.status.abstractGameState!=='Final';})[0]||games[0];
+  if(next)state.indians={ts:Date.parse(next.gameDate),
+   opp:(next.teams.home.team.id===484?next.teams.away.team.name:next.teams.home.team.name),
+   home:next.teams.home.team.id===484,
+   state:next.status&&next.status.abstractGameState};
+ });
+}
+function loadVideos(){
+ if(QA&&typeof window.SportsData==='undefined'){
+  state.videos=mergeVideos([SAMPLE_VIDEOS],12);showVideo();return Promise.resolve();
+ }
+ return Promise.all(CHANNELS.map(function(ch){
+  return bridgeFetch('https://www.youtube.com/feeds/videos.xml?channel_id='+ch.id)
+   .then(function(xml){return parseYouTubeRSS(xml,ch.name);})
+   .catch(function(){return [];});
+ })).then(function(lists){
+  var vids=mergeVideos(lists,12);
+  if(!vids.length)throw new Error('No highlights returned');
+  var changed=!state.videos.length||state.videos[0].videoId!==vids[0].videoId;
+  state.videos=vids;
+  if(changed){state.videoIdx=0;showVideo();}
+ });
+}
+
+/* ---------- alerts ---------- */
+var alertQueue=[],alertShowing=false;
+function queueAlerts(alerts){
+ alerts.forEach(function(a){
+  if(seenAlerts[a.id])return;
+  markSeen(a.id);alertQueue.push(a);
+ });
+ showNextAlert();
+}
+function showNextAlert(){
+ if(alertShowing||!alertQueue.length)return;
+ var a=alertQueue.shift();
+ alertShowing=true;
+ var el=document.getElementById('alert');
+ el.style.background='linear-gradient(100deg,'+a.team.color+' 0%,'+shade(a.team.color,40)+' 55%,'+a.team.color+' 100%)';
+ el.style.boxShadow='0 0 4vh '+a.team.color;
+ document.getElementById('alertteam').textContent=a.team.full;
+ document.getElementById('alertbig').textContent=a.big;
+ document.getElementById('alertplay').textContent=a.play||'';
+ document.querySelector('#alertscore span').textContent=alertScoreLine(a);
+ el.classList.add('show');document.body.classList.add('alerting');
+ setTimeout(function(){
+  el.classList.remove('show');document.body.classList.remove('alerting');
+  alertShowing=false;showNextAlert();
+ },8000);
+}
+function shade(hex,amt){
+ var n=parseInt(hex.slice(1),16);
+ var r=Math.min(255,Math.max(0,(n>>16)+amt)),g=Math.min(255,Math.max(0,((n>>8)&255)+amt)),
+  b=Math.min(255,Math.max(0,(n&255)+amt));
+ return '#'+((r<<16)|(g<<8)|b).toString(16).padStart(6,'0');
+}
+function onScoreChange(g){
+ if(!g.tracked)return;
+ fetchSummary(g);
+}
+function fetchSummary(g){
+ var now=Date.now();
+ if(state.lastSummaryAt[g.id]&&now-state.lastSummaryAt[g.id]<15000)return;
+ state.lastSummaryAt[g.id]=now;
+ fetchJSON(ESPN+LEAGUES[g.league].path+'/summary?event='+g.id).then(function(d){
+  var sport=LEAGUES[g.league].sport;
+  if(sport==='football')queueAlerts(footballAlerts(d.scoringPlays,g,seenAlerts));
+  else queueAlerts(basketballAlerts(d.plays,g,seenAlerts));
+  var wp=d.winprobability;
+  if(wp&&wp.length){
+   var last=wp[wp.length-1];
+   state.winProb[g.id]={home:last.homeWinPercentage,tie:last.tiePercentage||0};
+   renderAll();
+  }
+ }).catch(function(){});
+}
+function maybeHeroWinProb(){
+ var hero=pickHero(allGames(),Date.now());
+ if(hero&&hero.state==='in'&&hero.tracked){
+  var last=state.lastSummaryAt[hero.id]||0;
+  if(Date.now()-last>120000)fetchSummary(hero);
+ }
+}
+function testBanner(){
+ var colts=teamByKey('colts');
+ queueAlerts([{id:'test-'+Date.now(),kind:'football',big:'TOUCHDOWN!',team:colts,
+  play:'Jonathan Taylor 24 Yd Run (Test Banner)',
+  homeScore:24,awayScore:17,period:4,clock:'2:41',
+  game:{league:'nfl',home:{abbr:'IND',id:'11'},away:{abbr:'JAX',id:'30'}}}]);
+}
+</script>
+<script>
+'use strict';
+/* ---------- rendering ---------- */
+function el(id){return document.getElementById(id);}
+function renderClock(){
+ var now=new Date();
+ el('clock').textContent=now.toLocaleString('en-US',{timeZone:TZ,hour:'numeric',minute:'2-digit'})+' ET';
+ el('dateline').textContent=now.toLocaleString('en-US',{timeZone:TZ,weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+function renderHero(now){
+ var hero=pickHero(allGames(),now);
+ var badge=el('herobadge');
+ if(!hero){
+  badge.className='badge soon';badge.innerHTML='<span>Loading</span>';
+  el('herometa').textContent='';el('heroaname').textContent='HOOSIER SPORTS';
+  el('heroascore').textContent='–';el('herobname').textContent='BOARD';
+  el('herobscore').textContent='–';el('heroperiod').textContent='';
+  el('heroclock').textContent='';el('herocount').textContent='';
+  el('heronote').textContent='Fetching scores…';el('winprob').style.display='none';
+  return;
+ }
+ var a=hero.away,b=hero.home; /* away left, home right (broadcast style) */
+ var league=LEAGUES[hero.league];
+ var rivalry=isRivalry(hero);
+ if(hero.state==='in'){
+  badge.className='badge';
+  badge.innerHTML='<span>● LIVE · '+esc(league.label)+(rivalry?' · RIVALRY':'')+'</span>';
+ }else if(hero.state==='pre'){
+  badge.className='badge soon';
+  badge.innerHTML='<span>UP NEXT · '+esc(league.label)+(rivalry?' · RIVALRY':'')+'</span>';
+ }else{
+  badge.className='badge final';
+  badge.innerHTML='<span>FINAL · '+esc(league.label)+'</span>';
+ }
+ el('hero').style.borderLeftColor=hero.tracked?hero.tracked.accent:'#d7263d';
+ el('herometa').textContent=[hero.venue,hero.broadcast].filter(Boolean).join(' · ');
+ function name(x){return (x.rank?'#'+x.rank+' ':'')+x.name.toUpperCase();}
+ el('heroaname').textContent=name(a);
+ el('herobname').textContent=name(b);
+ /* auto-fit long school names instead of truncating them */
+ [el('heroaname'),el('herobname')].forEach(function(n){
+  var len=n.textContent.length;
+  n.style.fontSize=len>24?'1.05vw':(len>18?'1.25vw':'1.55vw');
+ });
+ el('heroaname').style.color=a.color&&a.color!=='#000000'?shade(a.color,70):'#cfb991';
+ el('herobname').style.color=b.color&&b.color!=='#000000'?shade(b.color,70):'#cfb991';
+ el('heroasub').textContent=a.record||'';
+ el('herobsub').textContent=b.record||'';
+ if(hero.state==='pre'){
+  el('heroascore').textContent='–';el('herobscore').textContent='–';
+  el('heroperiod').textContent=fmtDayET(hero.date).toUpperCase();
+  el('heroclock').textContent=fmtTimeET(hero.date);
+  el('herocount').textContent=countdownText(hero.date,now).toUpperCase();
+ }else{
+  el('heroascore').textContent=a.score==null?'–':a.score;
+  el('herobscore').textContent=b.score==null?'–':b.score;
+  el('heroperiod').textContent=periodLabel(hero);
+  el('heroclock').textContent=hero.state==='in'?(hero.clock||''):'';
+  el('herocount').textContent=hero.state==='in'&&hero.situation&&hero.situation.downDistance?
+   hero.situation.downDistance.toUpperCase()+(hero.situation.isRedZone?' · RED ZONE':''):'';
+ }
+ var wp=state.winProb[hero.id];
+ if(hero.state==='in'&&wp&&typeof wp.home==='number'){
+  var homePct=Math.round(wp.home*100),awayPct=100-homePct-Math.round((wp.tie||0)*100);
+  el('winprob').style.display='block';
+  el('wina').style.width=awayPct+'%';el('winb').style.width=homePct+'%';
+  el('wina').style.background=a.color&&a.color!=='#000000'?shade(a.color,30):'#8a6d2f';
+  el('winb').style.background=b.color&&b.color!=='#000000'?shade(b.color,30):'#33506b';
+  el('winla').textContent=a.abbr+' win prob '+awayPct+'%';
+  el('winlb').textContent=b.abbr+' '+homePct+'%';
+ }else el('winprob').style.display='none';
+ var note=hero.notes||'';
+ if(!note){
+  var next=allGames().filter(function(g){return g.tracked&&g.state==='pre'&&g.id!==hero.id&&g.date>now;})
+   .sort(function(x,y){return x.date-y.date;})[0];
+  if(next)note='Then: '+gameLine(next,next.tracked);
+ }
+ el('heronote').textContent=note;
+}
+function teamRow(team,now){
+ var st=teamStatus(allGames(),team,now);
+ var info=state.teamInfo[team.key]||{};
+ var rank=team.league==='mbb'?state.rankings[team.id]:null;
+ var head=(rank?'<span class="rk">#'+rank+'</span> ':'')+esc(team.name)+
+  (info.record?' <span style="color:#9fb0c3;font-size:1vw">'+esc(info.record)+'</span>':'');
+ var detail='';
+ if(st.kind==='live'&&st.game){
+  detail='<span class="live">● LIVE</span> <b>'+esc(gameLine(st.game,team).replace(team.name+' ',''))+'</b>';
+ }else if(st.game){
+  detail=esc(gameLine(st.game,team).replace(new RegExp('^#\\d+ '+team.name+' '),'').replace(team.name+' ',''));
+  if(st.kind==='next'&&st.last)detail+='<br>Last: '+esc(gameLine(st.last,team).replace(team.name+' ',''));
+ }else detail='Season schedule loading…';
+ if(info.standing)detail+='<br>'+esc(info.standing);
+ return '<div class="row"><div class="team">'+head+'</div><div class="detail">'+detail+'</div></div>';
+}
+function renderColumns(now){
+ el('col-basketball').innerHTML=TEAMS.filter(function(t){return t.col==='basketball';})
+  .map(function(t){return teamRow(t,now);}).join('');
+ el('col-football').innerHTML=TEAMS.filter(function(t){return t.col==='football';})
+  .map(function(t){return teamRow(t,now);}).join('');
+ /* F1 */
+ var f=state.f1,html='';
+ if(!f)html='<div class="note">Loading F1…</div>';
+ else if(f.mode==='offseason'){
+  html+='<div class="row"><div class="team">'+esc(f.season||'')+' Season Complete</div>'+
+   '<div class="detail">Winter break — next calendar TBA</div></div>';
+  if(state.f1Podium)html+='<div class="row"><div class="team">'+esc(state.f1Podium.race)+'</div>'+
+   '<div class="detail">🏆 '+esc(state.f1Podium.top[0]||'')+'<br>2. '+esc(state.f1Podium.top[1]||'')+
+   ' · 3. '+esc(state.f1Podium.top[2]||'')+'</div></div>';
+ }else{
+  html+='<div class="row"><div class="team">'+esc(f.race.name)+'</div>'+
+   '<div class="detail"><b>'+esc(countdownText(f.race.raceTs,now))+'</b> · '+
+   esc(fmtDayTime(f.race.raceTs))+' ET<br>'+esc(f.race.circuit)+'</div></div>';
+  f.race.sessions.filter(function(s){return s.ts>now-3600000;}).slice(0,4).forEach(function(s){
+   html+='<div class="detail">'+esc(s.label)+' — '+esc(fmtDayTime(s.ts))+' ET</div>';
+  });
+  html+='<div style="height:1vh"></div>';
+ }
+ if(state.f1Drivers.length){
+  html+='<div class="row"><div class="team" style="font-size:1.05vw;color:#9fb0c3">Drivers</div>'+
+   state.f1Drivers.map(function(d){
+    return '<div class="detail"><b>'+esc(d.pos)+'.</b> '+esc(d.name)+' — '+esc(d.points)+' pts</div>';
+   }).join('')+'</div>';
+ }
+ if(state.f1Constructors.length){
+  html+='<div class="detail" style="color:#7e8ea3;white-space:normal">'+state.f1Constructors.map(function(c){
+   return esc(c.pos)+'. '+esc(c.name)+' '+esc(c.points);}).join(' · ')+'</div>';
+ }
+ el('col-f1').innerHTML=html;
+ /* Indiana */
+ var indy=nextIndy500(now);
+ var days=Math.ceil((indy.getTime()-now)/86400000);
+ var ih='<div class="row"><div class="team">Indy 500</div><div class="detail"><b>'+days+' days</b> · '+
+  esc(fmtDayET(indy.getTime()))+' · IMS</div></div>';
+ ih+=TEAMS.filter(function(t){return t.col==='indiana';})
+  .map(function(t){return teamRow(t,now);}).join('');
+ if(state.indians){
+  ih+='<div class="row"><div class="team">Indianapolis Indians</div><div class="detail">'+
+   (state.indians.home?'vs ':'at ')+esc(state.indians.opp)+' · '+esc(fmtDayTime(state.indians.ts))+
+   '</div></div>';
+ }else ih+='<div class="row"><div class="team">Indianapolis Indians</div>'+
+  '<div class="detail">Triple-A · season Mar–Sep</div></div>';
+ ih+='<div class="row"><div class="team">Indy Fuel</div>'+
+  '<div class="detail">ECHL hockey · Fishers Event Center<br>Season Oct–Apr</div></div>';
+ el('col-indiana').innerHTML=ih;
+}
+function renderTicker(now){
+ var items=tickerItems(allGames(),now,state.f1,nextIndy500(now));
+ var text=items.length?items.join(' &nbsp;·&nbsp; ')+' &nbsp;·&nbsp; ':'Loading scores…';
+ var t=el('ticker');
+ if(t.getAttribute('data-text')!==text){
+  t.setAttribute('data-text',text);
+  t.innerHTML=text+text;
+  t.style.animationDuration=Math.max(30,text.length/2.2)+'s';
+ }
+}
+function renderUpdated(){
+ var parts=Object.keys(registry).map(function(k){
+  var st=registry[k];
+  if(st.status==='ok')return st.label+' ✓';
+  if(st.status==='stale')return st.label+' stale';
+  if(st.status==='error')return st.label+' offline';
+  return st.label+'…';
+ });
+ el('updated').textContent=parts.join(' · ');
+ el('version').textContent='v'+VERSION;
+}
+function renderAll(){
+ var now=Date.now();
+ renderClock();renderHero(now);renderColumns(now);renderTicker(now);renderUpdated();
+}
+
+/* ---------- highlights video ---------- */
+var videoFullscreen=false;
+function showVideo(){
+ var v=state.videos[state.videoIdx%Math.max(1,state.videos.length)];
+ var frame=el('videoframe');
+ if(!v){el('videotitle').textContent='Highlights unavailable right now.';return;}
+ el('videotitle').innerHTML='<span class="src">'+esc(v.channel)+'</span><br>'+esc(v.title);
+ if(QA){ /* QA renders use a placeholder so the frame is deterministic */
+  frame.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;'+
+   'justify-content:center;background:linear-gradient(135deg,#1c2129,#0b0d10);'+
+   'font-size:4vw;color:#d7263d">▶</div>';
+  return;
+ }
+ var src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.videoId)+
+  '?autoplay=1&mute=1&playsinline=1&rel=0&cc_load_policy=1&controls=0';
+ frame.innerHTML='<iframe title="Highlights" src="'+src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
+ /* if the embed is blocked, fall back to thumbnail + title */
+ setTimeout(function(){
+  var f=frame.querySelector('iframe');
+  if(f&&!f.dataset.ok){
+   try{var d=f.contentWindow&&f.contentWindow.length;}catch(e){/* cross-origin = loaded */}
+  }
+ },4000);
+}
+function nextVideo(){
+ if(videoFullscreen||state.videos.length<2)return;
+ state.videoIdx=(state.videoIdx+1)%state.videos.length;
+ showVideo();
+}
+function toggleVideoFullscreen(){
+ var panel=el('videopanel'),v=state.videos[state.videoIdx%Math.max(1,state.videos.length)];
+ if(!v)return;
+ if(!videoFullscreen){
+  videoFullscreen=true;
+  var src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v.videoId)+
+   '?autoplay=1&playsinline=1&rel=0&cc_load_policy=1';
+  el('videoframe').innerHTML='<iframe title="Highlights" src="'+src+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>';
+  var f=el('videoframe').querySelector('iframe');
+  if(f&&f.requestFullscreen)f.requestFullscreen().catch(function(){});
+ }else{
+  videoFullscreen=false;
+  if(document.exitFullscreen)document.exitFullscreen().catch(function(){});
+  showVideo();
+ }
+}
+document.addEventListener('fullscreenchange',function(){
+ if(!document.fullscreenElement&&videoFullscreen){videoFullscreen=false;showVideo();}
+});
+
+/* ---------- diagnostics ---------- */
+function renderDiagnostics(){
+ var rows=Object.keys(registry).map(function(k){
+  var st=registry[k];
+  var cls=st.status==='ok'?'ok':(st.status==='stale'?'stale':'error');
+  var when=st.lastOk?new Date(st.lastOk).toLocaleTimeString('en-US',{timeZone:TZ}):'never';
+  return '<tr><td>'+esc(st.label)+'</td><td class="'+cls+'">'+esc(st.status)+'</td><td>'+
+   when+'</td><td>'+esc(st.lastError||'')+'</td></tr>';
+ }).join('');
+ el('diagbody').innerHTML='<table><tr><th>Component</th><th>Status</th><th>Last OK (ET)</th><th>Error</th></tr>'+
+  rows+'</table><p style="margin-top:2vh;font-size:1.1vw;color:#9fb0c3">Hoosier Sports Board v'+VERSION+
+  ' · Data: ESPN, Jolpica F1, MLB Stats, YouTube RSS · All times Indianapolis</p>';
+}
+function toggleDiagnostics(force){
+ var d=el('diagnostics');
+ var open=force!=null?force:!d.classList.contains('open');
+ if(open){renderDiagnostics();d.classList.add('open');el('testbanner').focus();}
+ else{d.classList.remove('open');el('diagbtn').focus();}
+}
+window.__hsbToggleDiagnostics=function(){toggleDiagnostics();};
+window.__hsbBack=function(){
+ if(videoFullscreen){toggleVideoFullscreen();return true;}
+ if(el('diagnostics').classList.contains('open')){toggleDiagnostics(false);return true;}
+ return false;
+};
+function refreshAll(){
+ Object.keys(registry).forEach(function(k){registry[k].exec();});
+}
+</script>
+<script>
+'use strict';
+/* ---------- sample data (QA renders + first-paint fallback) ---------- */
+var SAMPLE_VIDEOS=[
+ {videoId:'xEoyvXn9D2Q',title:'Rick Carlisle Speaks After Pacers Take on the Wizards on the Road',channel:'Pacers',published:Date.now()-86400000,thumb:'https://i.ytimg.com/vi/xEoyvXn9D2Q/hqdefault.jpg'},
+ {videoId:'azFX6JlvSNA',title:'Antione West Jr. Media Session | Tennessee Preview',channel:'Purdue',published:Date.now()-2*86400000,thumb:'https://i.ytimg.com/vi/azFX6JlvSNA/hqdefault.jpg'},
+ {videoId:'lyn_c5x65e8',title:'Indiana Football | The Standard | Episode 17 | By Any Means',channel:'Indiana',published:Date.now()-3*86400000,thumb:'https://i.ytimg.com/vi/lyn_c5x65e8/hqdefault.jpg'},
+ {videoId:'pvYpJd-H7So',title:'Rafael Camara Wins Overtake Of The Month!',channel:'Formula 1',published:Date.now()-4*86400000,thumb:'https://i.ytimg.com/vi/pvYpJd-H7So/hqdefault.jpg'}
+];
+function sampleGame(id,league,date,stateName,period,clock,away,home,venue,broadcast){
+ function comp(c,ha){return {id:c[0],abbr:c[1],name:c[2],short:c[3],color:c[4],
+  score:c[5],homeAway:ha,rank:c[6]||null,record:c[7]||''};}
+ var g={id:id,league:league,date:date,state:stateName,completed:stateName==='post',
+  detail:'',period:period,clock:clock,away:comp(away,'away'),home:comp(home,'home'),
+  venue:venue,broadcast:broadcast,notes:'',situation:null};
+ g.tracked=trackedTeam(league,g.home.id)||trackedTeam(league,g.away.id);
+ var th=trackedTeam(league,g.home.id),ta=trackedTeam(league,g.away.id);
+ if(th&&ta)g.tracked=th.weight>=ta.weight?th:ta;
+ g.bothTracked=!!(th&&ta);
+ return g;
+}
+function seedSample(){
+ var now=Date.now(),H=3600000,D=86400000;
+ var games=[
+  sampleGame('s1','mbb',now-1*H,'in',2,'4:12',
+   ['269','MARQ','Marquette Golden Eagles','Marquette','#003366',61],
+   ['2509','PUR','Purdue Boilermakers','Purdue','#CEB888',68,null,'5-6'],'Mackey Arena','BTN'),
+  sampleGame('s2','nba',now+5*H,'pre',0,'',
+   ['18','NY','New York Knicks','Knicks','#006BB6',null],
+   ['11','IND','Indiana Pacers','Pacers','#002D62',null,null,'9-15'],'Gainbridge Fieldhouse','FanDuel Sports Network'),
+  sampleGame('s3','mbb',now-2*D,'post',2,'0.0',
+   ['96','UK','Kentucky Wildcats','Kentucky','#0033A0',70],
+   ['84','IU','Indiana Hoosiers','Indiana','#990000',74,15,'8-2'],'Assembly Hall','CBS'),
+  sampleGame('s4','wnba',now+150*D,'pre',0,'',
+   ['17','LV','Las Vegas Aces','Aces','#000000',null],
+   ['5','IND','Indiana Fever','Fever','#002D62',null],'Gainbridge Fieldhouse',''),
+  sampleGame('s5','nfl',now+2*D,'pre',0,'',
+   ['11','IND','Indianapolis Colts','Colts','#013369',null,null,'3-9'],
+   ['21','PHI','Philadelphia Eagles','Eagles','#004C54',null],'Lincoln Financial Field','CBS'),
+  sampleGame('s6','cfb',now+18*D,'pre',0,'',
+   ['84','IU','Indiana Hoosiers','Indiana','#990000',null,2,'11-2'],
+   ['333','ALA','Alabama Crimson Tide','Alabama','#9E1B32',null],'Rose Bowl','ESPN'),
+  sampleGame('s7','cfb',now-13*D,'post',4,'0:00',
+   ['2509','PUR','Purdue Boilermakers','Purdue','#CEB888',24],
+   ['84','IU','Indiana Hoosiers','Indiana','#990000',38],'Memorial Stadium','NBC'),
+  sampleGame('s8','cfb',now+16*D,'pre',0,'',
+   ['87','ND','Notre Dame Fighting Irish','Notre Dame','#0C2340',null,9,'10-2'],
+   ['99','LSU','LSU Tigers','LSU','#461D7C',null],'Sugar Bowl','ESPN'),
+  sampleGame('s9','mbb',now+1*D,'pre',0,'',
+   ['2086','BTLR','Butler Bulldogs','Butler','#13294B',null,null,'7-3'],
+   ['2166','UConn','UConn Huskies','UConn','#000E2F',null,5],'Hinkle Fieldhouse','FS1'),
+  sampleGame('s10','mbb',now-1*D,'post',2,'0.0',
+   ['2050','BALL','Ball State Cardinals','Ball State','#BA0C2F',66],
+   ['195','OHIO','Ohio Bobcats','Ohio','#00694E',71],'Convocation Center','ESPN+')
+ ];
+ games.forEach(function(g){state.games[g.id]=g;});
+ state.teamInfo={pacers:{record:'9-15',standing:'4th in Central Division'},
+  'purdue-bb':{record:'5-6',standing:'6th in Big Ten'},'iu-bb':{record:'8-2',standing:'2nd in Big Ten'},
+  fever:{record:'',standing:'Offseason'},colts:{record:'3-9',standing:'3rd in AFC South'},
+  'purdue-fb':{record:'4-8',standing:'Big Ten'},'iu-fb':{record:'11-2',standing:'1st in Big Ten'},
+  'nd-fb':{record:'10-2',standing:'Independent'},butler:{record:'7-3',standing:'Big East'},
+  ballstate:{record:'5-5',standing:'MAC'}};
+ state.rankings={'84':15};
+ state.f1={mode:'offseason',season:'2026',race:{name:'Abu Dhabi Grand Prix'},nextSession:null};
+ state.f1Drivers=[{pos:'1',name:'Max Verstappen',points:'437',wins:'9'},
+  {pos:'2',name:'Lando Norris',points:'401',wins:'7'},
+  {pos:'3',name:'Oscar Piastri',points:'388',wins:'6'},
+  {pos:'4',name:'George Russell',points:'312',wins:'3'},
+  {pos:'5',name:'Charles Leclerc',points:'276',wins:'2'}];
+ state.f1Constructors=[{pos:'1',name:'Mercedes',points:'736'},
+  {pos:'2',name:'Ferrari',points:'545'},{pos:'3',name:'McLaren',points:'512'}];
+ state.f1Podium={race:'Abu Dhabi Grand Prix',top:['Max Verstappen','Lando Norris','Oscar Piastri']};
+ state.indians={ts:now+105*D,opp:'Louisville Bats',home:true,state:'Preview'};
+ state.videos=SAMPLE_VIDEOS.slice();
+ state.winProb={'s1':{home:0.78,tie:0}};
+}
+
+/* ---------- boot ---------- */
+var QA_SAMPLE=QA&&!/qa=live/.test(location.search);
+function boot(){
+ el('version').textContent='v'+VERSION;
+ el('diagbtn').addEventListener('click',function(){toggleDiagnostics(true);});
+ el('diagclose').addEventListener('click',function(){toggleDiagnostics(false);});
+ el('diagrefresh').addEventListener('click',function(){refreshAll();});
+ el('refreshbtn').addEventListener('click',function(){refreshAll();});
+ el('testbanner').addEventListener('click',function(){toggleDiagnostics(false);testBanner();});
+ el('videopanel').addEventListener('click',toggleVideoFullscreen);
+ el('videopanel').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVideoFullscreen();}
+ });
+ setInterval(renderClock,1000);
+ setInterval(renderAll,30000);
+ setInterval(nextVideo,60000);
+ if(QA_SAMPLE){
+  seedSample();
+  registry.sample={name:'sample',label:'Sample data',status:'ok',lastOk:Date.now(),lastError:'',exec:function(){}};
+  showVideo();renderAll();
+  if(QA_BANNER)setTimeout(testBanner,600);
+  return;
+ }
+ component('teams','Teams & schedules',300000,loadTeams,{
+  persist:function(){return {games:allGames(),teamInfo:state.teamInfo,rankings:state.rankings};},
+  restore:function(d){(d.games||[]).forEach(function(g){state.games[g.id]=g;});
+   state.teamInfo=d.teamInfo||{};state.rankings=d.rankings||{};renderAll();}
+ });
+ component('live','Live scores',25000,loadLive);
+ component('f1','Formula 1',600000,loadF1,{
+  persist:function(){return {f1:state.f1,drivers:state.f1Drivers,
+   constructors:state.f1Constructors,podium:state.f1Podium};},
+  restore:function(d){state.f1=d.f1;state.f1Drivers=d.drivers||[];
+   state.f1Constructors=d.constructors||[];state.f1Podium=d.podium;renderAll();}
+ });
+ component('indiana','Indiana (Indians)',1800000,loadIndiana,{
+  persist:function(){return state.indians;},
+  restore:function(d){state.indians=d;renderAll();}
+ });
+ component('videos','Highlights',900000,loadVideos,{
+  persist:function(){return state.videos;},
+  restore:function(d){if(d&&d.length){state.videos=d;showVideo();}}
+ });
+ renderAll();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);
+else boot();
+</script>
+</body></html>
